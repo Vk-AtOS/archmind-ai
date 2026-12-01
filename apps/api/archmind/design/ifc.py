@@ -18,6 +18,7 @@ import ifcopenshell.api.unit
 import ifcopenshell.guid
 import numpy as np
 
+from archmind.design.geometry import SLAB_DEPTH
 from archmind.design.layout import LayoutOption
 from archmind.design.walls import (
     DOOR_H,
@@ -31,7 +32,6 @@ from archmind.design.walls import (
 )
 
 NAMESPACE = uuid.UUID("6f1c2b8e-2b7a-4e8a-9a0e-7b1b3c6d5e4f")
-SLAB_DEPTH = 0.15
 
 
 def _gid(key: str) -> str:

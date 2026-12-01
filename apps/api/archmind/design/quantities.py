@@ -3,11 +3,11 @@ gross wall areas (openings not deducted), no foundations or MEP. See ARCH-84 for
 
 from pydantic import BaseModel
 
+from archmind.design.geometry import SLAB_DEPTH
 from archmind.design.layout import LayoutOption
 from archmind.design.walls import STOREY_HEIGHT, openings, walls
 
 QUANTITY_VERSION = "0.1.0"
-SLAB_DEPTH = 0.15
 
 
 class QuantityLine(BaseModel):

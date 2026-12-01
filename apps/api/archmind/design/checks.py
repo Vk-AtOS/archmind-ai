@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from archmind.design.brief import DesignBrief
-from archmind.design.geometry import Rect
+from archmind.design.geometry import SLAB_DEPTH, Rect
 from archmind.design.layout import Floor, LayoutOption, Room
 from archmind.design.rules import RulePack
 from archmind.design.stairs import stair_size
@@ -104,9 +104,11 @@ def run_checks(opt: LayoutOption, brief: DesignBrief, pack: RulePack) -> list[Ch
         _cmp(pack, "setback.rear.min", "plot", brief.setbacks.rear, "min", "m"),
         *sides,
         height,
+        _cmp(pack, "room.height.min", "every room", STOREY_HEIGHT - SLAB_DEPTH, "min", "m"),
         _cmp(pack, "coverage.max", "building", opt.floors[0].outer.area / plot_area, "max", "ratio"),
         _cmp(pack, "far.max", "building", sum(f.outer.area for f in opt.floors) / plot_area, "max", "ratio"),
     ]
+    has_dining = any(r.type == "dining" for f in opt.floors for r in f.rooms)
     for f in opt.floors:
         label = f"floor {f.level}"
         items.append(_internal("footprint.inside_setbacks", label, _buildable(brief).contains(f.outer)))
@@ -126,9 +128,11 @@ def run_checks(opt: LayoutOption, brief: DesignBrief, pack: RulePack) -> list[Ch
         for r in f.rooms:
             items.append(_internal("room.has_window", r.id, r.id in windowed))
             items.append(_window_check(pack, f, r))
+            # Without a dining room, people eat in the kitchen, so it has to be bigger.
+            kind = "kitchen_dining" if r.type == "kitchen" and not has_dining else r.type
             items.append(_internal("room.inside_footprint", r.id, f.footprint.contains(r.rect)))
-            items.append(_cmp(pack, f"room.{r.type}.area.min", r.id, f.clear(r.rect).area, "min", "m2"))
-            items.append(_cmp(pack, f"room.{r.type}.width.min", r.id, f.clear(r.rect).min_side, "min", "m"))
+            items.append(_cmp(pack, f"room.{kind}.area.min", r.id, f.clear(r.rect).area, "min", "m2"))
+            items.append(_cmp(pack, f"room.{kind}.width.min", r.id, f.clear(r.rect).min_side, "min", "m"))
     return items
 
 

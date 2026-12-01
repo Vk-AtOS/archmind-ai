@@ -16,7 +16,7 @@ from archmind.design.geometry import EPS, EXT_THICKNESS, INT_THICKNESS, Rect
 from archmind.design.rules import RulePack, load_pack
 from archmind.design.stairs import stair_size
 
-GENERATOR_VERSION = "0.7.0"
+GENERATOR_VERSION = "0.8.0"
 Side = Literal["front", "rear"]
 PlotSide = Literal["front", "rear", "left", "right"]
 # ponytail: our own default, not a bylaw; move to the rule pack once the bye-law is sourced.
@@ -95,7 +95,7 @@ TARGET_DEPTH = 8.0  # preferred depth: bands of ~3.5 m
 # Rooms vs gross floor area. The roomy values leave space for walls and the stairs beside the rear rooms;
 # the tight one still fits small plots. Each attempt tries one.
 # ponytail: tune from partner-rated layouts (ARCH-155).
-NET_RATIOS = (0.70, 0.76, 0.82)
+NET_RATIOS = (0.64, 0.70, 0.76, 0.82)
 
 
 STAIR_WALLS = (EXT_THICKNESS + INT_THICKNESS) / 2  # an outer wall on one side, a partition on the other
@@ -139,13 +139,19 @@ def _footprint(
     return Rect(x=x0, y=y0, w=width, d=depth)
 
 
+KITCHEN_DINING_AREA = 9.0  # usual kitchen size when people also eat in it
+
+
 def _room_list(brief: DesignBrief) -> list[tuple[str, str, float]]:
     """(type, name, target area) for every requested room, numbered by type."""
     out: list[tuple[str, str, float]] = []
+    usual = dict(DEFAULT_AREA)
+    if not any(req.type == "dining" for req in brief.rooms):
+        usual["kitchen"] = KITCHEN_DINING_AREA
     for req in brief.rooms:
         for i in range(req.count):
             name = req.type.capitalize() + (f" {i + 1}" if req.count > 1 else "")
-            out.append((req.type, name, req.target_area_m2 or DEFAULT_AREA[req.type]))
+            out.append((req.type, name, req.target_area_m2 or usual[req.type]))
     return out
 
 

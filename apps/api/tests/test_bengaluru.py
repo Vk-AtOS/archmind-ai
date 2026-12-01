@@ -248,3 +248,54 @@ def test_window_area_check_fails_when_too_small_and_is_unknown_without_a_rule() 
     strict.rules = [r for r in strict.rules if not r.id.startswith("window.")]
     got = [c.result for c in run_checks(opt, b, strict) if c.rule_id.startswith("window.")]
     assert got and set(got) == {"unknown"}
+
+
+def with_dining(b: DesignBrief) -> DesignBrief:
+    data = b.model_dump()
+    return DesignBrief.model_validate({**data, "rooms": [*data["rooms"], {"type": "dining"}]})
+
+
+def test_kitchen_must_be_bigger_when_there_is_no_dining_room() -> None:
+    """ARCH-176 (BBMP Building Bye-laws 2003, 20.2)."""
+    b = house(9.144, 12.192, (0.9, 0.7, 0.7, 0), 2)
+    opts = generate(b, n=3)
+    assert opts
+    for o in opts:
+        checks = [c for c in run_checks(o, b, load_pack(PACK)) if c.subject == "F0-Kitchen"]
+        got = {c.rule_id: (c.limit, c.result) for c in checks}
+        assert got["room.kitchen_dining.area.min"] == (7.5, "pass")
+        assert got["room.kitchen_dining.width.min"] == (2.1, "pass")
+        assert "room.kitchen.area.min" not in got
+
+    b = with_dining(house(12.192, 18.288, (1.0, 0.8, 0.8, 0.8), 3))
+    opts = generate(b, n=3)
+    assert opts
+    for o in opts:
+        checks = run_checks(o, b, load_pack(PACK))
+        got = {c.rule_id: (c.limit, c.result) for c in checks if c.subject == "F0-Kitchen"}
+        assert got["room.kitchen.area.min"] == (5.0, "pass")
+        assert "room.kitchen_dining.area.min" not in got
+        dining = next(c for c in checks if c.rule_id == "room.dining.area.min")
+        assert (dining.limit, dining.result) == (8.0, "pass")
+
+
+def test_room_height_and_where_the_dining_rule_is_sourced() -> None:
+    pack = load_pack(PACK)
+    b = house(9.144, 12.192, (0.9, 0.7, 0.7, 0), 2)
+    height = next(c for c in run_checks(generate(b, n=1)[0], b, pack) if c.rule_id == "room.height.min")
+    assert (height.measured, height.limit, height.result) == (2.85, 2.75, "pass")
+    small, large = (pack.for_plot(10, d).get("room.dining.area.min") for d in (12, 12.01))
+    assert small and large and small.value == large.value == 8.0
+    assert (small.status, large.status) == ("provisional", "internal")  # only stated up to 120 sq m
+
+
+@pytest.mark.parametrize("dining", [False, True], ids=["no-dining", "dining"])
+@pytest.mark.parametrize("beds", [1, 2, 3])
+def test_every_30x40_home_gets_three_options_that_pass(beds: int, dining: bool) -> None:
+    """ARCH-176: homes with a dining room had never been tried, and most got one option."""
+    b = house(9.144, 12.192, (0.9, 0.7, 0.7, 0), beds)
+    b = with_dining(b) if dining else b
+    opts = generate(b, n=3)
+    assert len(opts) == 3
+    for o in opts:
+        assert [c for c in run_checks(o, b, load_pack(PACK)) if c.result != "pass"] == []
