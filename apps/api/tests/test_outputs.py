@@ -179,8 +179,7 @@ def test_stairs_are_open_to_the_corridor(b: DesignBrief) -> None:
 def test_plan_labels_the_outside_size() -> None:
     """ARCH-168: the overall size was measured between wall centrelines."""
     svg = plan_svg(tiny(), 0)  # 6 x 4 m between centrelines
-    assert "6.23 m" in svg and "4.23 m" in svg
-    assert "Overall size is to the outside of the walls" in svg
+    assert ">6.23 m outside<" in svg and ">4.23 m<" in svg and ">outside<" in svg
 
 
 @pytest.mark.parametrize("b", [BRIEFS[0], BRIEFS[3], BRIEFS[8]])

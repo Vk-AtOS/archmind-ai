@@ -96,17 +96,20 @@ def plan_svg(opt: LayoutOption, level: int, project: str = "ArchMind project", u
         )
     fp = floor.outer
     parts.append(
-        f'<text x="{X(fp.x + fp.w / 2)}" y="{Y(fp.y + fp.d) - 8}" font-size="11" text-anchor="middle">{length(fp.w, unit)}</text>'
+        f'<text x="{X(fp.x + fp.w / 2)}" y="{Y(fp.y + fp.d) - 8}" font-size="11" text-anchor="middle">{length(fp.w, unit)} outside</text>'
     )
     parts.append(
         f'<text x="{X(fp.x + fp.w) + 8}" y="{Y(fp.y + fp.d / 2)}" font-size="11">{length(fp.d, unit)}</text>'
+    )
+    parts.append(
+        f'<text x="{X(fp.x + fp.w) + 8}" y="{Y(fp.y + fp.d / 2) + 13}" font-size="11">outside</text>'
     )
     ty = H - 50
     parts.append(f'<rect x="10" y="{ty}" width="{W - 20:.0f}" height="40" fill="none" stroke="#222"/>')
     title = f"{project} - {opt.id} - floor {level} - rule pack {opt.rule_pack} - generator {opt.generator_version}"
     parts.append(f'<text x="20" y="{ty + 17}" font-size="11">{escape(title)}</text>')
     parts.append(
-        f'<text x="20" y="{ty + 32}" font-size="10" fill="#c0392b">CONCEPT - NOT FOR CONSTRUCTION. 1 m = {SCALE} px. Red: doors, blue: windows. Overall size is to the outside of the walls.</text>'
+        f'<text x="20" y="{ty + 32}" font-size="10" fill="#c0392b">CONCEPT - NOT FOR CONSTRUCTION. 1 m = {SCALE} px. Red: doors, blue: windows.</text>'
     )
     parts.append("</svg>")
     return "\n".join(parts)
