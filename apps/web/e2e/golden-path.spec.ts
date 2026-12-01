@@ -83,6 +83,36 @@ test("invalid brief shows a readable error", async ({ page }) => {
   await expect(page.getByText("Value error")).toHaveCount(0);
 });
 
+test("Bengaluru rules: chosen per project, limits shown on every page", async ({ page }) => {
+  const email = process.env.E2E_EMAIL;
+  const password = process.env.E2E_PASSWORD;
+  test.skip(!email || !password, "set E2E_EMAIL and E2E_PASSWORD");
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email!);
+  await page.getByLabel("Password").fill(password!);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Project name").fill(`E2E Bengaluru ${Date.now()}`);
+  await expect(page.getByLabel("Building rules")).toHaveValue("generic-metric-v0");
+  await page.getByLabel("Building rules").selectOption("bengaluru-residential-v0");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByRole("link", { name: /E2E Bengaluru/ }).first().click();
+  await expect(page.getByTestId("rule-note")).toContainText("Not covered: corner plots");
+
+  // About 30 x 40 ft: a gap is needed on one side only.
+  const brief = { "Plot width": "9.15", "Plot depth": "12.2", "Front setback": "0.9", "Rear setback": "0.7" };
+  for (const [label, value] of Object.entries({ ...brief, "Left setback": "0.7", "Right setback": "0" }))
+    await page.getByLabel(`${label} (m)`).fill(value);
+  await page.getByLabel("Bedrooms").fill("2");
+  await page.getByLabel("Separate dining room").uncheck();
+  await page.getByRole("button", { name: "Generate options" }).click();
+  await page.getByTestId("option-card").first().click();
+  await expect(page.getByTestId("check-summary")).toContainText("All hard-rule checks pass");
+  await expect(page.getByTestId("check-summary")).not.toContainText("unknown");
+  await expect(page.getByTestId("rule-note")).toContainText("not yet checked by a local architect");
+  await page.goto(`${page.url().replace(/\/$/, "")}/report`);
+  await expect(page.getByTestId("rule-note")).toContainText("ArchMind defaults, not bylaws");
+});
+
 test("units switch between metres, feet, cm and mm", async ({ page }) => {
   const email = process.env.E2E_EMAIL;
   const password = process.env.E2E_PASSWORD;
