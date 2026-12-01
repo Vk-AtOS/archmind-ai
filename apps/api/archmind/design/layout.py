@@ -15,7 +15,7 @@ from archmind.design.brief import DEFAULT_AREA, DesignBrief
 from archmind.design.geometry import EPS, EXT_THICKNESS, INT_THICKNESS, Rect
 from archmind.design.rules import RulePack, load_pack
 
-GENERATOR_VERSION = "0.5.0"
+GENERATOR_VERSION = "0.6.0"
 STAIR_W = 1.2
 STAIR_D = 3.0
 Side = Literal["front", "rear"]
@@ -234,7 +234,7 @@ def _floor(
     rear = Rect(x=fp.x, y=fp.y + front_d + corridor_w, w=fp.w, d=rear_d)
     stair_rect = None
     if stair:  # stair at the right end of the rear band, same place on every floor
-        stair_rect = Rect(x=round(fp.x + fp.w - STAIR_W, 2), y=rear.y, w=STAIR_W, d=min(STAIR_D, rear_d))
+        stair_rect = Rect(x=round(fp.x + fp.w - STAIR_W, 2), y=rear.y, w=STAIR_W, d=rear_d)
         rear = Rect(x=rear.x, y=rear.y, w=round(rear.w - STAIR_W, 2), d=rear.d)
     # Alternate rooms between bands by area so both bands carry similar load.
     front_rooms: list[tuple[str, str, float]] = []

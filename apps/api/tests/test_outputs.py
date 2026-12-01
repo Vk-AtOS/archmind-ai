@@ -181,3 +181,13 @@ def test_plan_labels_the_outside_size() -> None:
     svg = plan_svg(tiny(), 0)  # 6 x 4 m between centrelines
     assert "6.23 m" in svg and "4.23 m" in svg
     assert "Overall size is to the outside of the walls" in svg
+
+
+@pytest.mark.parametrize("b", [BRIEFS[0], BRIEFS[3], BRIEFS[8]])
+def test_no_unused_gap_behind_the_stairs(b: DesignBrief) -> None:
+    """ARCH-169: the stairs stopped at 3.0 m, which left a closed-off gap behind them."""
+    opts = generate(b, n=3)
+    assert opts
+    for f in (f for o in opts for f in o.floors):
+        assert f.stair
+        assert f.stair.y + f.stair.d == pytest.approx(f.footprint.y + f.footprint.d, abs=1e-6)
