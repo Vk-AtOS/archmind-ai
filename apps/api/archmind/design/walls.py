@@ -7,9 +7,9 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from archmind.design.geometry import EXT_THICKNESS
 from archmind.design.layout import Floor
 
-EXT_THICKNESS = 0.23  # ponytail: one-brick external wall; make a rule-pack/spec value per market
 INT_THICKNESS = 0.115  # half-brick partition
 STOREY_HEIGHT = 3.0
 DOOR_W = {"bathroom": 0.75}

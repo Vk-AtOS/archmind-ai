@@ -47,7 +47,7 @@ class DesignBrief(BaseModel):
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
-        if self.buildable_width <= 0 or self.buildable_depth <= 0:
+        if self.buildable_width < 1 or self.buildable_depth < 1:  # outer walls alone need 0.23 m
             raise ValueError("setbacks leave no buildable area")
         types = {r.type for r in self.rooms}
         if "living" not in types:

@@ -78,3 +78,28 @@ def test_common_plots_yield_options_with_no_failed_or_unknown_rules(b: DesignBri
     assert len(opts) == 3
     for o in opts:
         assert [c for c in run_checks(o, b, load_pack(PACK)) if c.result != "pass"] == []
+
+
+def test_outer_wall_faces_stay_inside_the_setbacks() -> None:
+    """ARCH-163: walls are centred on the footprint line, so their outer face is 115 mm further out."""
+    for w, d, sb in ((6.096, 9.144, (0.75, 0, 0.6, 0)), (9.144, 12.192, (0.9, 0.7, 0.7, 0))):
+        b = house(w, d, sb, 1)
+        for o in generate(b, n=3):
+            for f in o.floors:
+                fp, half = f.footprint, 0.115
+                assert fp.x - half >= sb[2] - 1e-6 and fp.x + fp.w + half <= w - sb[3] + 1e-6
+                assert fp.y - half >= sb[0] - 1e-6 and fp.y + fp.d + half <= d - sb[1] + 1e-6
+
+
+def test_area_checks_and_setback_check_use_the_outer_face() -> None:
+    b = house(9.144, 12.192, (0.9, 0.7, 0.7, 0.7), 2)
+    opt = generate(b, n=1)[0].model_copy(deep=True)
+    fp = opt.floors[0].footprint
+    checks = {(c.rule_id, c.subject): c for c in run_checks(opt, b, load_pack(PACK))}
+    outer = (fp.w + 0.23) * (fp.d + 0.23)
+    plot = 9.144 * 12.192
+    assert checks[("coverage.max", "building")].measured == pytest.approx(outer / plot, abs=1e-3)
+    assert checks[("far.max", "building")].measured == pytest.approx(2 * outer / plot, abs=1e-3)
+    opt.floors[0].footprint = fp.model_copy(update={"x": b.setbacks.left})  # centreline on the setback line
+    moved = {(c.rule_id, c.subject): c.result for c in run_checks(opt, b, load_pack(PACK))}
+    assert moved[("footprint.inside_setbacks", "floor 0")] == "fail"

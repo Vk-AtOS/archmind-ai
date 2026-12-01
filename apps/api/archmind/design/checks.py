@@ -70,14 +70,12 @@ def run_checks(opt: LayoutOption, brief: DesignBrief, pack: RulePack) -> list[Ch
         _cmp(pack, "setback.rear.min", "plot", brief.setbacks.rear, "min", "m"),
         *sides,
         height,
-        _cmp(pack, "coverage.max", "building", opt.floors[0].footprint.area / plot_area, "max", "ratio"),
-        _cmp(
-            pack, "far.max", "building", sum(f.footprint.area for f in opt.floors) / plot_area, "max", "ratio"
-        ),
+        _cmp(pack, "coverage.max", "building", opt.floors[0].outer.area / plot_area, "max", "ratio"),
+        _cmp(pack, "far.max", "building", sum(f.outer.area for f in opt.floors) / plot_area, "max", "ratio"),
     ]
     for f in opt.floors:
         label = f"floor {f.level}"
-        items.append(_internal("footprint.inside_setbacks", label, _buildable(brief).contains(f.footprint)))
+        items.append(_internal("footprint.inside_setbacks", label, _buildable(brief).contains(f.outer)))
         if f.corridor is not None:
             items.append(
                 _cmp(pack, "corridor.width.min", f"{label} corridor", f.corridor.min_side, "min", "m")

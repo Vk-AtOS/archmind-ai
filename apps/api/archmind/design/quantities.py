@@ -44,11 +44,18 @@ def compute(opt: LayoutOption) -> Quantities:
                 doors += 1
             else:
                 windows += 1
-    built_up = sum(f.footprint.area for f in opt.floors)
+    built_up = sum(f.outer.area for f in opt.floors)
+    flooring = sum(f.footprint.area for f in opt.floors)
     carpet = sum(r.rect.area for f in opt.floors for r in f.rooms)
-    roof = opt.floors[-1].footprint.area
+    roof = opt.floors[-1].outer.area
     q = [
-        ("built_up_area", "Built-up area (all floors)", built_up, "m2", "sum of footprint areas"),
+        (
+            "built_up_area",
+            "Built-up area (all floors)",
+            built_up,
+            "m2",
+            "to the outer face of external walls",
+        ),
         ("carpet_area", "Carpet area (rooms)", carpet, "m2", "sum of room centreline areas"),
         ("ext_wall_length", "External wall length", ext_len, "m", "centreline, all floors"),
         ("int_wall_length", "Internal wall length", int_len, "m", "centreline, all floors"),
@@ -70,18 +77,24 @@ def compute(opt: LayoutOption) -> Quantities:
         (
             "slab_area",
             "RCC slab area (floors above ground + roof)",
-            built_up - opt.floors[0].footprint.area + roof,
+            built_up - opt.floors[0].outer.area + roof,
             "m2",
             "footprints of upper floors plus roof",
         ),
         (
             "slab_volume",
             "RCC slab volume",
-            (built_up - opt.floors[0].footprint.area + roof) * SLAB_DEPTH,
+            (built_up - opt.floors[0].outer.area + roof) * SLAB_DEPTH,
             "m3",
             f"slab area x {SLAB_DEPTH} m",
         ),
-        ("flooring_area", "Flooring area", built_up, "m2", "built-up area (includes corridor and stair)"),
+        (
+            "flooring_area",
+            "Flooring area",
+            flooring,
+            "m2",
+            "wall centreline area (includes corridor and stair)",
+        ),
         (
             "plaster_area",
             "Plaster area",

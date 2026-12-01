@@ -52,9 +52,10 @@ def test_quantities_match_hand_calculation() -> None:
     assert q.get("int_wall_length").qty == 4.0  # shared edge at x = 5
     assert q.get("ext_wall_area").qty == 60.0
     assert q.get("masonry_volume").qty == pytest.approx(20 * 3 * 0.23 + 4 * 3 * 0.115)
-    assert q.get("built_up_area").qty == 24.0
+    assert q.get("built_up_area").qty == pytest.approx(6.23 * 4.23, abs=0.01)  # outer faces
+    assert q.get("flooring_area").qty == 24.0
     assert q.get("carpet_area").qty == 24.0
-    assert q.get("slab_area").qty == 24.0  # roof only
+    assert q.get("slab_area").qty == pytest.approx(6.23 * 4.23, abs=0.01)  # roof only
     assert q.get("door_count").qty == 1  # entrance; no corridor doors without a corridor
     assert q.get("window_count").qty == 6  # 3 external edges per room
 

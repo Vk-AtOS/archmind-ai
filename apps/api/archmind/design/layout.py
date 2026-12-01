@@ -12,10 +12,10 @@ from typing import Literal
 from pydantic import BaseModel
 
 from archmind.design.brief import DEFAULT_AREA, DesignBrief
-from archmind.design.geometry import Rect
+from archmind.design.geometry import EXT_THICKNESS, Rect
 from archmind.design.rules import RulePack, load_pack
 
-GENERATOR_VERSION = "0.3.1"
+GENERATOR_VERSION = "0.4.0"
 STAIR_W = 1.2
 STAIR_D = 3.0
 Side = Literal["front", "rear"]
@@ -33,10 +33,15 @@ class Room(BaseModel):
 
 class Floor(BaseModel):
     level: int
-    footprint: Rect
+    footprint: Rect  # centreline of the external walls
     corridor: Rect | None
     stair: Rect | None
     rooms: list[Room]
+
+    @property
+    def outer(self) -> Rect:
+        """Outside face of the external walls: what setbacks, coverage and FAR are measured to."""
+        return self.footprint.grow(EXT_THICKNESS / 2)
 
 
 class Score(BaseModel):
@@ -73,21 +78,24 @@ def _footprint(
     # Room coordinates are on a 1 cm grid, so the footprint origin snaps up to it (a 3.003 m setback,
     # e.g. 9.85 ft, starts the house at 3.01 m) and the usable size shrinks by the same amount.
     # Without this, rooms sat up to 5 mm outside the footprint and every candidate was rejected.
-    x0 = math.ceil(brief.setbacks.left * 100 - 1e-9) / 100
-    y0 = math.ceil(brief.setbacks.front * 100 - 1e-9) / 100
-    bw = math.floor((brief.buildable_width - (x0 - brief.setbacks.left)) * 100 + 1e-9) / 100
-    bd = math.floor((brief.buildable_depth - (y0 - brief.setbacks.front)) * 100 + 1e-9) / 100
+    # The footprint is the wall centreline, so it also stays half a wall inside every setback line.
+    half = EXT_THICKNESS / 2
+    x0 = math.ceil((brief.setbacks.left + half) * 100 - 1e-9) / 100
+    y0 = math.ceil((brief.setbacks.front + half) * 100 - 1e-9) / 100
+    bw = math.floor((brief.plot_width_m - brief.setbacks.right - half - x0) * 100 + 1e-9) / 100
+    bd = math.floor((brief.plot_depth_m - brief.setbacks.rear - half - y0) * 100 + 1e-9) / 100
     plot_area = brief.plot_width_m * brief.plot_depth_m
     stair = STAIR_W * STAIR_D if brief.floors > 1 else 0.0
     need = max(sum(r[2] for r in rooms) for rooms in per_floor) / NET_RATIO + stair
-    max_fp = min(
-        bw * bd,
+    max_outer = min(
         pack.value("coverage.max", 1.0) * plot_area,
         pack.value("far.max", 99.0) * plot_area / brief.floors,
     )
-    width = min(bw, need / target_depth)
-    depth = min(max(need / width, MIN_FOOTPRINT_DEPTH), max_fp / width, bd)
-    return Rect(x=x0, y=y0, w=min(round(width, 2), bw), d=min(round(depth, 2), bd))
+    width = min(bw, round(need / target_depth, 2))
+    max_depth = min(max_outer / (width + EXT_THICKNESS) - EXT_THICKNESS, bd)
+    max_depth = math.floor(max_depth * 100 + 1e-9) / 100  # rounding up could break the area limit
+    depth = min(round(max(need / width, MIN_FOOTPRINT_DEPTH), 2), max_depth)
+    return Rect(x=x0, y=y0, w=width, d=depth)
 
 
 def _room_list(brief: DesignBrief) -> list[tuple[str, str, float]]:
