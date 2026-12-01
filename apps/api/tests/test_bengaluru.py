@@ -133,3 +133,26 @@ def test_a_room_without_a_window_fails_and_generated_rooms_all_have_one() -> Non
         )
     checks = [c for c in run_checks(boxed, b, load_pack(PACK)) if c.rule_id == "room.has_window"]
     assert {c.subject for c in checks if c.result == "fail"} == {f.rooms[0].id for f in boxed.floors}
+
+
+def test_size_checks_measure_between_wall_faces() -> None:
+    """ARCH-165: a corridor drawn at exactly its minimum was 115 mm too narrow once built."""
+    b = house(9.144, 12.192, (0.9, 0.7, 0.7, 0), 2)
+    opts = generate(b, n=3)
+    assert opts
+    for o in opts:
+        got = {(c.rule_id, c.subject): c for c in run_checks(o, b, load_pack(PACK))}
+        for f in o.floors:
+            assert f.corridor and f.stair
+            corridor = got[("corridor.width.min", f"floor {f.level} corridor")]
+            assert corridor.measured == pytest.approx(f.corridor.d - 0.115, abs=1e-3)
+            assert corridor.result == "pass"
+            stair = got[("stair.width.min", f"floor {f.level} stair")]
+            assert stair.measured == pytest.approx(f.stair.w - 0.115 - 0.0575, abs=1e-3)
+    narrow = opts[0].model_copy(deep=True)
+    c = narrow.floors[0].corridor
+    assert c
+    narrow.floors[0].corridor = c.model_copy(update={"d": 1.0})
+    checks = run_checks(narrow, b, load_pack(PACK))
+    item = next(x for x in checks if x.subject == "floor 0 corridor")
+    assert item.result == "fail"

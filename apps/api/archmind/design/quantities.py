@@ -45,8 +45,8 @@ def compute(opt: LayoutOption) -> Quantities:
             else:
                 windows += 1
     built_up = sum(f.outer.area for f in opt.floors)
-    flooring = sum(f.footprint.area for f in opt.floors)
-    carpet = sum(r.rect.area for f in opt.floors for r in f.rooms)
+    carpet = sum(f.clear(r.rect).area for f in opt.floors for r in f.rooms)
+    flooring = carpet + sum(f.clear(x).area for f in opt.floors for x in (f.corridor, f.stair) if x)
     roof = opt.floors[-1].outer.area
     q = [
         (
@@ -56,7 +56,7 @@ def compute(opt: LayoutOption) -> Quantities:
             "m2",
             "to the outer face of external walls",
         ),
-        ("carpet_area", "Carpet area (rooms)", carpet, "m2", "sum of room centreline areas"),
+        ("carpet_area", "Carpet area (rooms)", carpet, "m2", "room areas between wall faces"),
         ("ext_wall_length", "External wall length", ext_len, "m", "centreline, all floors"),
         ("int_wall_length", "Internal wall length", int_len, "m", "centreline, all floors"),
         (
@@ -93,7 +93,7 @@ def compute(opt: LayoutOption) -> Quantities:
             "Flooring area",
             flooring,
             "m2",
-            "wall centreline area (includes corridor and stair)",
+            "rooms, corridor and stair, between wall faces",
         ),
         (
             "plaster_area",

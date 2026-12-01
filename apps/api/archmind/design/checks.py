@@ -78,10 +78,14 @@ def run_checks(opt: LayoutOption, brief: DesignBrief, pack: RulePack) -> list[Ch
         items.append(_internal("footprint.inside_setbacks", label, _buildable(brief).contains(f.outer)))
         if f.corridor is not None:
             items.append(
-                _cmp(pack, "corridor.width.min", f"{label} corridor", f.corridor.min_side, "min", "m")
+                _cmp(
+                    pack, "corridor.width.min", f"{label} corridor", f.clear(f.corridor).min_side, "min", "m"
+                )
             )
         if f.stair is not None:
-            items.append(_cmp(pack, "stair.width.min", f"{label} stair", f.stair.min_side, "min", "m"))
+            items.append(
+                _cmp(pack, "stair.width.min", f"{label} stair", f.clear(f.stair).min_side, "min", "m")
+            )
         parts = [r.rect for r in f.rooms] + [x for x in (f.corridor, f.stair) if x is not None]
         overlap = any(a.overlaps(b) for i, a in enumerate(parts) for b in parts[i + 1 :])
         items.append(_internal("rooms.no_overlap", label, not overlap))
@@ -89,8 +93,8 @@ def run_checks(opt: LayoutOption, brief: DesignBrief, pack: RulePack) -> list[Ch
         for r in f.rooms:
             items.append(_internal("room.has_window", r.id, r.id in windowed))
             items.append(_internal("room.inside_footprint", r.id, f.footprint.contains(r.rect)))
-            items.append(_cmp(pack, f"room.{r.type}.area.min", r.id, r.rect.area, "min", "m2"))
-            items.append(_cmp(pack, f"room.{r.type}.width.min", r.id, r.rect.min_side, "min", "m"))
+            items.append(_cmp(pack, f"room.{r.type}.area.min", r.id, f.clear(r.rect).area, "min", "m2"))
+            items.append(_cmp(pack, f"room.{r.type}.width.min", r.id, f.clear(r.rect).min_side, "min", "m"))
     return items
 
 

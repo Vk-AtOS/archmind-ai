@@ -12,10 +12,10 @@ from typing import Literal, Self
 from pydantic import BaseModel, Field, model_validator
 
 from archmind.design.brief import DEFAULT_AREA, DesignBrief
-from archmind.design.geometry import EXT_THICKNESS, Rect
+from archmind.design.geometry import EPS, EXT_THICKNESS, INT_THICKNESS, Rect
 from archmind.design.rules import RulePack, load_pack
 
-GENERATOR_VERSION = "0.4.0"
+GENERATOR_VERSION = "0.5.0"
 STAIR_W = 1.2
 STAIR_D = 3.0
 Side = Literal["front", "rear"]
@@ -46,6 +46,18 @@ class Floor(BaseModel):
     def outer(self) -> Rect:
         """Outside face of the external walls: what setbacks, coverage and FAR are measured to."""
         return self.footprint.grow(EXT_THICKNESS / 2)
+
+    def clear(self, r: Rect) -> Rect:
+        """Usable size between wall faces. Layout rectangles run to wall centrelines, so each side
+        loses half an external wall on the footprint edge, or half a partition inside it."""
+        fp = self.footprint
+
+        def half(a: float, edge: float) -> float:
+            return (EXT_THICKNESS if abs(a - edge) < EPS else INT_THICKNESS) / 2
+
+        left, front = half(r.x, fp.x), half(r.y, fp.y)
+        right, rear = half(r.x + r.w, fp.x + fp.w), half(r.y + r.d, fp.y + fp.d)
+        return Rect(x=r.x + left, y=r.y + front, w=r.w - left - right, d=r.d - front - rear)
 
 
 class Score(BaseModel):
@@ -81,7 +93,9 @@ class LayoutOption(BaseModel):
 
 MIN_FOOTPRINT_DEPTH = 7.0  # two bands of ~3 m plus a corridor
 TARGET_DEPTH = 8.0  # preferred depth: bands of ~3.5 m
-NET_RATIO = 0.82  # ponytail: rooms vs gross floor area; tune from partner-rated layouts (ARCH-155)
+# Rooms vs gross floor area. The roomy value leaves space for wall thickness; the tight one still fits
+# small plots. Each attempt tries one. ponytail: tune from partner-rated layouts (ARCH-155).
+NET_RATIOS = (0.76, 0.82)
 
 
 def _footprint(
@@ -89,6 +103,7 @@ def _footprint(
     pack: RulePack,
     per_floor: list[list[tuple[str, str, float]]],
     target_depth: float = TARGET_DEPTH,
+    net_ratio: float = NET_RATIOS[0],
 ) -> Rect:
     """Footprint sized to the largest floor's room programme: width first (so wide plots do not
     stretch rooms), then depth, capped by setbacks, coverage and floor-area ratio."""
@@ -103,12 +118,13 @@ def _footprint(
     bd = math.floor((brief.plot_depth_m - brief.setbacks.rear - half - y0) * 100 + 1e-9) / 100
     plot_area = brief.plot_width_m * brief.plot_depth_m
     stair = STAIR_W * STAIR_D if brief.floors > 1 else 0.0
-    need = max(sum(r[2] for r in rooms) for rooms in per_floor) / NET_RATIO + stair
+    need = max(sum(r[2] for r in rooms) for rooms in per_floor) / net_ratio + stair
     max_outer = min(
         pack.value("coverage.max", 1.0) * plot_area,
         pack.value("far.max", 99.0) * plot_area / brief.floors,
     )
-    width = min(bw, round(need / target_depth, 2))
+    # A shallow plot cannot reach the target depth, so the house has to be wider instead.
+    width = min(bw, round(need / min(target_depth, bd), 2))
     max_depth = min(max_outer / (width + EXT_THICKNESS) - EXT_THICKNESS, bd)
     max_depth = math.floor(max_depth * 100 + 1e-9) / 100  # rounding up could break the area limit
     depth = min(round(max(need / width, MIN_FOOTPRINT_DEPTH), 2), max_depth)
@@ -261,8 +277,9 @@ def _score(opt: LayoutOption) -> Score:
     ground = opt.floors[0]
     living = by_type.get("living", [])
     living_at_front = 1.0 if living and living[0].rect.y <= ground.footprint.y + 1e-6 else 0.0
-    area_match = 1 - sum(abs(r.rect.area - r.target_area_m2) / r.target_area_m2 for r in rooms) / len(rooms)
-    used = sum(r.rect.area for r in rooms)
+    clear = [(f.clear(r.rect).area, r.target_area_m2) for f in opt.floors for r in f.rooms]
+    area_match = 1 - sum(abs(a - target) / target for a, target in clear) / len(clear)
+    used = sum(a for a, _ in clear)
     efficiency = used / sum(f.footprint.area for f in opt.floors)
     total = 0.35 * adjacency + 0.15 * living_at_front + 0.3 * max(area_match, 0) + 0.2 * efficiency
     return Score(
@@ -306,13 +323,13 @@ def generate(brief: DesignBrief, n: int = 3, seed: int = 0, attempts: int = 90) 
 
     pack = load_pack(brief.rule_pack).for_plot(brief.plot_width_m, brief.plot_depth_m)
     per_floor = _split_floors(_room_list(brief), brief.floors)
-    corridor_w = pack.value("corridor.width.min", 1.0)
+    corridor_w = round(pack.value("corridor.width.min", 1.0) + INT_THICKNESS + 0.005, 2)  # 1 cm grid, up
     plot = Rect(x=0, y=0, w=brief.plot_width_m, d=brief.plot_depth_m)
     found: dict[str, tuple[float, int, tuple[object, ...], LayoutOption]] = {}
     for k in range(attempts):
         rng = random.Random(seed * 10_000 + k)
-        fp = _footprint(brief, pack, per_floor, rng.choice([7.5, 8.5, 9.5]))
-        split = rng.choice([0.45, 0.5, 0.55, 0.6])
+        fp = _footprint(brief, pack, per_floor, rng.choice([7.5, 8.5, 9.5]), NET_RATIOS[k % 2])
+        split = rng.choice([0.45, 0.5, 0.525, 0.55, 0.6])
         mirrored = rng.random() < 0.5
         floors = [
             _floor(fp, lvl, rooms, split, rng, corridor_w, stair=brief.floors > 1)

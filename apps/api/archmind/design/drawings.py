@@ -27,12 +27,13 @@ def schedule(opt: LayoutOption) -> list[ScheduleRow]:
             floor=r.floor,
             room_id=r.id,
             name=r.name,
-            width_m=r.rect.w,
-            depth_m=r.rect.d,
-            area_m2=round(r.rect.area, 2),
+            width_m=round(c.w, 3),
+            depth_m=round(c.d, 3),
+            area_m2=round(c.area, 2),
         )
         for f in opt.floors
         for r in f.rooms
+        for c in [f.clear(r.rect)]
     ]
 
 
@@ -59,7 +60,8 @@ def plan_svg(opt: LayoutOption, level: int, project: str = "ArchMind project", u
         parts.append(
             f'<rect x="{X(rc.x)}" y="{Y(rc.y + rc.d)}" width="{rc.w * SCALE:.1f}" height="{rc.d * SCALE:.1f}" fill="#f4f1ea"/>'
         )
-        detail = f"{area(rc.area, unit)} ({bare_length(rc.w, unit)} × {length(rc.d, unit)})"
+        c = floor.clear(rc)
+        detail = f"{area(c.area, unit)} ({bare_length(c.w, unit)} × {length(c.d, unit)})"
         room_px = rc.w * SCALE - 8
         # ponytail: ~0.6 em per character estimate; exact text metrics would need a font engine.
         name_fs = min(12.0, room_px / (0.6 * len(r.name)))

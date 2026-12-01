@@ -167,7 +167,7 @@ def build(opt: LayoutOption, project_name: str = "ArchMind project") -> ifcopens
         spaces = []
         for r in floor.rooms:
             sp = entity("IfcSpace", r.name, f"space/{r.id}")
-            rc = r.rect
+            rc = floor.clear(r.rect)
             rep = ifcopenshell.api.geometry.add_slab_representation(
                 f, context=body, depth=STOREY_HEIGHT, polyline=[(0, 0), (rc.w, 0), (rc.w, rc.d), (0, rc.d)]
             )

@@ -7,10 +7,9 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from archmind.design.geometry import EXT_THICKNESS
+from archmind.design.geometry import EXT_THICKNESS, INT_THICKNESS
 from archmind.design.layout import Floor
 
-INT_THICKNESS = 0.115  # half-brick partition
 STOREY_HEIGHT = 3.0
 DOOR_W = {"bathroom": 0.75}
 DOOR_W_DEFAULT = 0.9

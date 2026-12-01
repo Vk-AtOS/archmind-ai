@@ -53,8 +53,9 @@ def test_quantities_match_hand_calculation() -> None:
     assert q.get("ext_wall_area").qty == 60.0
     assert q.get("masonry_volume").qty == pytest.approx(20 * 3 * 0.23 + 4 * 3 * 0.115)
     assert q.get("built_up_area").qty == pytest.approx(6.23 * 4.23, abs=0.01)  # outer faces
-    assert q.get("flooring_area").qty == 24.0
-    assert q.get("carpet_area").qty == 24.0
+    clear = (4 - 0.115 - 0.0575) * 3.77 + (2 - 0.0575 - 0.115) * 3.77  # between wall faces (ARCH-165)
+    assert q.get("carpet_area").qty == pytest.approx(clear, abs=0.001)
+    assert q.get("flooring_area").qty == pytest.approx(clear, abs=0.001)
     assert q.get("slab_area").qty == pytest.approx(6.23 * 4.23, abs=0.01)  # roof only
     assert q.get("door_count").qty == 1  # entrance; no corridor doors without a corridor
     assert q.get("window_count").qty == 6  # 3 external edges per room
@@ -114,10 +115,10 @@ def test_ifc_reads_back_matching_the_layout(tmp_path: Path) -> None:
     for s in spaces:
         r = rooms[s.Name]
         lo, hi = _bbox(settings, s)
-        assert lo[0] == pytest.approx(r.rect.x, abs=1e-3)
-        assert lo[1] == pytest.approx(r.rect.y, abs=1e-3)
-        assert hi[0] - lo[0] == pytest.approx(r.rect.w, abs=1e-3)
-        assert hi[1] - lo[1] == pytest.approx(r.rect.d, abs=1e-3)
+        row = next(x for x in schedule(opt) if x.room_id == r.id)
+        assert lo[0] > r.rect.x and lo[1] > r.rect.y  # starts at the wall face, not its centreline
+        assert hi[0] - lo[0] == pytest.approx(row.width_m, abs=2e-3)
+        assert hi[1] - lo[1] == pytest.approx(row.depth_m, abs=2e-3)
 
 
 def test_ifc_global_ids_are_deterministic() -> None:
@@ -138,3 +139,12 @@ def test_doors_and_windows_cut_voids_in_their_walls() -> None:
     settings = ifcopenshell.geom.settings()
     wall = fills[0].FillsVoids[0].RelatingOpeningElement.VoidsElements[0].RelatingBuildingElement
     assert ifcopenshell.geom.create_shape(settings, wall)  # wall geometry with the cut still builds
+
+
+def test_schedule_and_plan_show_clear_inside_sizes() -> None:
+    """ARCH-165: sizes were measured to wall centrelines."""
+    living = next(r for r in schedule(tiny()) if r.name == "Living")
+    assert living.width_m == pytest.approx(3.8275, abs=1e-3)  # 4 - 0.115 (outer) - 0.0575 (inner)
+    assert living.depth_m == pytest.approx(3.77, abs=1e-3)  # outer wall on both sides
+    assert living.area_m2 == pytest.approx(3.8275 * 3.77, abs=0.01)
+    assert "14.4 m² (3.83 × 3.77 m)" in plan_svg(tiny(), 0)
