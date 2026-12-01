@@ -6,13 +6,16 @@ import ifcopenshell.geom
 import numpy as np
 import pytest
 
+from archmind.design.brief import DesignBrief
+from archmind.design.checks import run_checks
 from archmind.design.drawings import plan_svg, schedule
 from archmind.design.estimate import RateTable, estimate, load_rates
 from archmind.design.geometry import Rect
 from archmind.design.ifc import build
 from archmind.design.layout import Floor, LayoutOption, Room, generate
 from archmind.design.quantities import compute
-from archmind.design.walls import walls
+from archmind.design.rules import load_pack
+from archmind.design.walls import stair_is_open, walls
 from tests.test_design import BRIEFS
 
 
@@ -148,3 +151,26 @@ def test_schedule_and_plan_show_clear_inside_sizes() -> None:
     assert living.depth_m == pytest.approx(3.77, abs=1e-3)  # outer wall on both sides
     assert living.area_m2 == pytest.approx(3.8275 * 3.77, abs=0.01)
     assert "14.4 m² (3.83 × 3.77 m)" in plan_svg(tiny(), 0)
+
+
+@pytest.mark.parametrize("b", [BRIEFS[0], BRIEFS[3], BRIEFS[8]])
+def test_stairs_are_open_to_the_corridor(b: DesignBrief) -> None:
+    """ARCH-167: a solid wall closed the stairs off from the corridor."""
+    opts = generate(b, n=3)
+    assert opts
+    for o in opts:
+        for f in o.floors:
+            assert f.stair and f.corridor
+            mid = f.stair.x + f.stair.w / 2
+            blocking = [w for w in walls(f) if w.y1 == w.y2 == round(f.stair.y, 2) and w.x1 < mid < w.x2]
+            assert not blocking
+            assert stair_is_open(f)
+        checks = run_checks(o, b, load_pack(b.rule_pack))
+        results = [c.result for c in checks if c.rule_id == "stair.reachable"]
+        assert results == ["pass"] * len(o.floors)
+    cut_off = opts[0].model_copy(deep=True)
+    stair = cut_off.floors[0].stair
+    assert stair
+    cut_off.floors[0].stair = stair.model_copy(update={"y": stair.y + 0.5, "d": stair.d - 0.5})
+    checks = run_checks(cut_off, b, load_pack(b.rule_pack))
+    assert [c.result for c in checks if c.rule_id == "stair.reachable"] == ["fail", "pass"]

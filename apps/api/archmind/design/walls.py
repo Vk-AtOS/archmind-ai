@@ -57,8 +57,32 @@ def _union(intervals: list[tuple[float, float]]) -> list[tuple[float, float]]:
     return out
 
 
+def _stair_mouth(floor: Floor) -> tuple[float, float, float] | None:
+    """(y, x from, x to) of the edge the stairs share with the corridor, which stays open."""
+    s, c = floor.stair, floor.corridor
+    if s is None or c is None:
+        return None
+    a, b = max(s.x, c.x), min(s.x + s.w, c.x + c.w)
+    if b - a < 1e-6:
+        return None
+    if abs(s.y - c.y - c.d) < 1e-6:
+        return round(s.y, 2), round(a, 2), round(b, 2)
+    if abs(s.y + s.d - c.y) < 1e-6:
+        return round(c.y, 2), round(a, 2), round(b, 2)
+    return None
+
+
+def stair_is_open(floor: Floor) -> bool:
+    mouth = _stair_mouth(floor)
+    if mouth is None:
+        return False
+    y, a, b = mouth
+    return not any(w.y1 == w.y2 == y and w.x1 < b - 1e-6 and w.x2 > a + 1e-6 for w in walls(floor))
+
+
 def walls(floor: Floor) -> list[Wall]:
     fp = floor.footprint
+    mouth = _stair_mouth(floor)
     rects = [r.rect for r in floor.rooms] + [x for x in (floor.corridor, floor.stair) if x is not None]
     lines: dict[tuple[str, float], list[tuple[float, float]]] = {}
     for r in rects + [fp]:
@@ -68,7 +92,10 @@ def walls(floor: Floor) -> list[Wall]:
             lines.setdefault(("v", round(x, 2)), []).append((round(r.y, 2), round(r.y + r.d, 2)))
     out: list[Wall] = []
     for (axis, c), spans in sorted(lines.items()):
-        for a, b in _union(spans):
+        pieces = _union(spans)
+        if mouth and axis == "h" and c == mouth[0]:
+            pieces = [p for a, b in pieces for p in ((a, min(b, mouth[1])), (max(a, mouth[2]), b))]
+        for a, b in pieces:
             if b - a < 1e-6:
                 continue
             ext = (

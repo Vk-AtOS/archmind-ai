@@ -8,7 +8,7 @@ from archmind.design.brief import DesignBrief
 from archmind.design.geometry import Rect
 from archmind.design.layout import LayoutOption
 from archmind.design.rules import RulePack
-from archmind.design.walls import STOREY_HEIGHT, openings
+from archmind.design.walls import STOREY_HEIGHT, openings, stair_is_open
 
 Result = Literal["pass", "fail", "unknown"]
 
@@ -83,6 +83,7 @@ def run_checks(opt: LayoutOption, brief: DesignBrief, pack: RulePack) -> list[Ch
                 )
             )
         if f.stair is not None:
+            items.append(_internal("stair.reachable", label, stair_is_open(f)))
             items.append(
                 _cmp(pack, "stair.width.min", f"{label} stair", f.clear(f.stair).min_side, "min", "m")
             )
