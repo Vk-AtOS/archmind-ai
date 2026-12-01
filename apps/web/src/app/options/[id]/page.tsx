@@ -129,7 +129,7 @@ export default function OptionPage() {
               )}
             </div>
           </div>
-          <Model3D layout={opt.layout} level={floor3d} />
+          <Model3D layout={opt.layout} walls={opt.walls} openings={opt.openings} level={floor3d} />
         </section>
       </div>
 

@@ -17,6 +17,7 @@ from archmind.design.layout import LayoutOption, generate
 from archmind.design.quantities import Quantities, compute
 from archmind.design.rules import list_packs, load_pack
 from archmind.design.units import Unit
+from archmind.design.walls import Opening, Wall, openings, walls
 from archmind.models import Brief, DesignOption, Project
 from archmind.rates import find_table, option_rates, project_rates
 from archmind.security import Principal, audit, current
@@ -73,6 +74,8 @@ class OptionDetail(BaseModel):
     id: uuid.UUID
     label: str
     layout: LayoutOption
+    walls: list[Wall]  # the same ones the plan and the IFC model use
+    openings: list[Opening]
     rule_note: str  # what the rule pack does not cover
     checks: list[CheckItem]
     quantities: Quantities
@@ -257,6 +260,8 @@ def get_option(
         id=o.id,
         label=o.label,
         layout=layout,
+        walls=[w for f in layout.floors for w in walls(f)],
+        openings=[x for f in layout.floors for x in openings(f)],
         rule_note=load_pack(brief.rule_pack).status_note,
         checks=run_checks(layout, brief, load_pack(brief.rule_pack)),
         quantities=q,

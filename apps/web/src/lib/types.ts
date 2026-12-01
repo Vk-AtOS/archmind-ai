@@ -23,6 +23,10 @@ export type Room = { id: string; type: string; name: string; floor: number; rect
 export type Floor = { level: number; footprint: Rect; corridor: Rect | null; stair: Rect | null; terrace: Rect | null; rooms: Room[] };
 export type Layout = { id: string; plot: Rect; floors: Floor[]; rule_pack: string; generator_version: string };
 
+/** The same walls and openings as the plan and the IFC model (walls.py). */
+export type Wall = { floor: number; x1: number; y1: number; x2: number; y2: number; thickness: number };
+export type Opening = { floor: number; kind: "door" | "window"; x: number; y: number; width: number; horizontal: boolean };
+
 export type Check = {
   rule_id: string;
   subject: string;
@@ -38,6 +42,8 @@ export type OptionDetail = {
   id: string;
   label: string;
   layout: Layout;
+  walls: Wall[];
+  openings: Opening[];
   rule_note: string;
   checks: Check[];
   quantities: { lines: QuantityLine[]; version: string };
