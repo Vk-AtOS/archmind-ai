@@ -73,8 +73,11 @@ export default function ProjectPage() {
         ← Projects
       </Link>
       <h1 className="mt-1 text-xl font-semibold">{project?.name ?? "…"}</h1>
-      <p className="mb-6 text-sm text-stone-500">
-        {project?.location || "No location"} · rule pack {project?.rule_pack} (provisional placeholder values)
+      <p className="text-sm text-stone-500">
+        {project?.location || "No location"} · rule pack {project?.rule_pack} (provisional)
+      </p>
+      <p className="mb-6 text-sm text-amber-800" data-testid="rule-note">
+        {project?.rule_note}
       </p>
 
       <form onSubmit={generate} className="card mb-8">

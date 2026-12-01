@@ -138,6 +138,9 @@ export default function Report() {
 
       <section className="break-inside-avoid">
         <h2 className="mb-2 text-lg font-medium">Rule checks</h2>
+        <p className="mb-2 text-sm" data-testid="rule-note">
+          {opt.rule_note}
+        </p>
         <table className="w-full">
           <tbody>
             {opt.checks.map((c, i) => (

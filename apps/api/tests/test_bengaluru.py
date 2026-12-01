@@ -1,0 +1,80 @@
+import pytest
+
+from archmind.design.brief import DesignBrief
+from archmind.design.checks import run_checks
+from archmind.design.layout import generate
+from archmind.design.rules import list_packs, load_pack
+
+PACK = "bengaluru-residential-v0"
+
+
+@pytest.mark.parametrize(
+    ("w", "d", "front", "rear", "side_id", "side"),
+    [  # Karnataka Gazette 5 Jan 2026, UDD 235 MNJ 2025(E), Table 8, at each edge
+        (6, 10, 0.75, 0, "setback.side.one.min", 0.6),
+        (6, 10.01, 0.9, 0.7, "setback.side.one.min", 0.7),
+        (10, 15, 0.9, 0.7, "setback.side.one.min", 0.7),
+        (10, 15.01, 1.0, 0.8, "setback.side.min", 0.8),
+        (12.5, 20, 1.0, 0.8, "setback.side.min", 0.8),
+        (12.5, 20.1, 2.412, 1.608, "setback.side.min", 1.0),
+    ],
+)
+def test_table_8(w: float, d: float, front: float, rear: float, side_id: str, side: float) -> None:
+    pack = load_pack(PACK).for_plot(w, d)
+    got = [pack.value(i, -1) for i in ("setback.front.min", "setback.rear.min", side_id)]
+    assert got == pytest.approx([front, rear, side])
+    assert pack.for_plot(w, d) == pack  # resolving twice must not shrink a share again
+
+
+def test_far_stops_at_360_and_nothing_is_verified_yet() -> None:
+    pack = load_pack(PACK)
+    assert pack.for_plot(18, 20).value("far.max", -1) == 1.75
+    assert pack.for_plot(18, 20.01).get("far.max") is None
+    assert pack.for_plot(60, 70).get("setback.front.min") is None  # above 4,000 sq m
+    assert all(r.status != "verified" for r in pack.rules)
+
+
+def test_each_plot_size_gets_at_most_one_value_per_rule() -> None:
+    for pack in list_packs():
+        for area in (50, 60, 100, 150, 200, 250, 300, 360, 1000, 4000, 5000):
+            ids = [r.id for r in pack.for_plot(10, area / 10).rules]
+            assert len(ids) == len(set(ids)), (pack.id, area)
+
+
+def house(w: float, d: float, sb: tuple[float, float, float, float], beds: int) -> DesignBrief:
+    rooms = [{"type": "living"}, {"type": "kitchen"}]
+    rooms += [{"type": "bedroom", "count": beds}, {"type": "bathroom", "count": 2}]  # type: ignore[dict-item]
+    setbacks = dict(zip(("front", "rear", "left", "right"), sb, strict=True))
+    return DesignBrief.model_validate(
+        {
+            "plot_width_m": w,
+            "plot_depth_m": d,
+            "setbacks": setbacks,
+            "floors": 2,
+            "rooms": rooms,
+            "rule_pack": PACK,
+        }
+    )
+
+
+def test_a_gap_on_either_one_side_is_enough_on_a_small_plot() -> None:
+    for left, right, want in ((0.7, 0, "pass"), (0, 0.7, "pass"), (0.4, 0.4, "fail")):
+        b = house(9.144, 12.192, (0.9, 0.7, left, right), 2)
+        checks = run_checks(generate(b, n=1)[0], b, load_pack(PACK))
+        sides = [c.result for c in checks if c.rule_id.startswith("setback.side")]
+        assert sides == [want]
+
+
+@pytest.mark.parametrize(
+    "b",
+    [
+        house(9.144, 12.192, (0.9, 0.7, 0.7, 0), 2),  # 30 x 40 ft
+        house(12.192, 18.288, (1.0, 0.8, 0.8, 0.8), 3),  # 40 x 60 ft
+    ],
+    ids=["30x40", "40x60"],
+)
+def test_common_plots_yield_options_with_no_failed_or_unknown_rules(b: DesignBrief) -> None:
+    opts = generate(b, n=3)
+    assert len(opts) == 3
+    for o in opts:
+        assert [c for c in run_checks(o, b, load_pack(PACK)) if c.result != "pass"] == []

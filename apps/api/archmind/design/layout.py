@@ -279,7 +279,7 @@ def generate(brief: DesignBrief, n: int = 3, seed: int = 0, attempts: int = 90) 
     (best per signature), best score first."""
     from archmind.design.checks import hard_failures  # local import: checks imports layout types
 
-    pack = load_pack(brief.rule_pack)
+    pack = load_pack(brief.rule_pack).for_plot(brief.plot_width_m, brief.plot_depth_m)
     per_floor = _split_floors(_room_list(brief), brief.floors)
     corridor_w = pack.value("corridor.width.min", 1.0)
     plot = Rect(x=0, y=0, w=brief.plot_width_m, d=brief.plot_depth_m)

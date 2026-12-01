@@ -233,3 +233,16 @@ def test_reviewers_rate_layouts_and_summary_groups_by_generator(client: TestClie
     other, _ = org_admin(client)
     assert other.put(url, json=scores).status_code == 404
     assert other.get("/api/v1/ratings/summary").json() == []
+
+
+def test_project_uses_the_chosen_rule_pack(client: TestClient) -> None:
+    assert client.get("/api/v1/rule-packs").status_code == 401
+    a, _ = org_admin(client)
+    pack = "bengaluru-residential-v0"
+    assert pack in {p["id"] for p in a.get("/api/v1/rule-packs").json()}
+    assert a.post("/api/v1/projects", json={"name": "X", "rule_pack": "nowhere-v0"}).status_code == 422
+    pr = a.post("/api/v1/projects", json={"name": "B", "rule_pack": pack}).json()
+    assert pr["rule_pack"] == pack and "Not covered" in pr["rule_note"]
+    b = a.post(f"/api/v1/projects/{pr['id']}/briefs", json=BRIEF).json()
+    opt = a.get(f"/api/v1/options/{b['options'][0]['id']}").json()
+    assert opt["layout"]["rule_pack"] == pack and opt["rule_note"] == pr["rule_note"]

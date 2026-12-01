@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,7 +15,7 @@ from archmind.design.estimate import Estimate, estimate, load_rates
 from archmind.design.ifc import build
 from archmind.design.layout import LayoutOption, generate
 from archmind.design.quantities import Quantities, compute
-from archmind.design.rules import load_pack
+from archmind.design.rules import list_packs, load_pack
 from archmind.design.units import Unit
 from archmind.models import Brief, DesignOption, Project
 from archmind.security import Principal, audit, current
@@ -27,6 +27,18 @@ RATE_TABLE = "sample-inr-v0"  # ponytail: per-project rate table once real table
 class ProjectIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     location: str = Field(default="", max_length=300)
+    rule_pack: str = Field(default="generic-metric-v0", max_length=100)
+
+    @field_validator("rule_pack")
+    @classmethod
+    def _known_pack(cls, v: str) -> str:
+        return load_pack(v).id
+
+
+class RulePackOut(BaseModel):
+    id: str
+    jurisdiction: str
+    status_note: str
 
 
 class ProjectOut(BaseModel):
@@ -34,6 +46,7 @@ class ProjectOut(BaseModel):
     name: str
     location: str
     rule_pack: str
+    rule_note: str
     created_at: str
 
 
@@ -59,6 +72,7 @@ class OptionDetail(BaseModel):
     id: uuid.UUID
     label: str
     layout: LayoutOption
+    rule_note: str  # what the rule pack does not cover
     checks: list[CheckItem]
     quantities: Quantities
     estimate: Estimate
@@ -105,8 +119,14 @@ def _out(pr: Project) -> ProjectOut:
         name=pr.name,
         location=pr.location,
         rule_pack=pr.rule_pack,
+        rule_note=load_pack(pr.rule_pack).status_note,
         created_at=pr.created_at.isoformat(),
     )
+
+
+@router.get("/rule-packs", response_model=list[RulePackOut])
+def rule_packs(p: Principal = Depends(current)) -> list[RulePackOut]:
+    return [RulePackOut.model_validate(x.model_dump()) for x in list_packs()]
 
 
 @router.get("/projects", response_model=list[ProjectOut])
@@ -120,7 +140,13 @@ def create_project(
     body: ProjectIn, p: Principal = Depends(current), db: Session = Depends(get_db)
 ) -> ProjectOut:
     p.require("create_project")
-    pr = Project(org_id=p.org_id, name=body.name, location=body.location, created_by=p.user.id)
+    pr = Project(
+        org_id=p.org_id,
+        name=body.name,
+        location=body.location,
+        rule_pack=body.rule_pack,
+        created_by=p.user.id,
+    )
     db.add(pr)
     db.flush()
     audit(db, "project.create", p.org_id, p.user.id, str(pr.id))
@@ -205,6 +231,7 @@ def get_option(
         id=o.id,
         label=o.label,
         layout=layout,
+        rule_note=load_pack(brief.rule_pack).status_note,
         checks=run_checks(layout, brief, load_pack(brief.rule_pack)),
         quantities=q,
         estimate=estimate(q, load_rates(RATE_TABLE)),

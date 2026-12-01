@@ -5,15 +5,17 @@ import { useEffect, useState } from "react";
 
 import Shell from "@/components/Shell";
 import { api, errorText } from "@/lib/api";
-import type { Project } from "@/lib/types";
+import type { Project, RulePack } from "@/lib/types";
 
 export default function Projects() {
   const [projects, setProjects] = useState<Project[] | null>(null);
+  const [packs, setPacks] = useState<RulePack[]>([]);
   const [error, setError] = useState("");
 
   const load = () => api<Project[]>("/projects").then(setProjects, (e) => setError(errorText(e)));
   useEffect(() => {
     load();
+    api<RulePack[]>("/rule-packs").then(setPacks, (e) => setError(errorText(e)));
   }, []);
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
@@ -22,7 +24,7 @@ export default function Projects() {
     const form = new FormData(formEl);
     setError("");
     try {
-      await api("/projects", { method: "POST", body: { name: form.get("name"), location: form.get("location") } });
+      await api("/projects", { method: "POST", body: { name: form.get("name"), location: form.get("location"), rule_pack: form.get("rule_pack") || undefined } });
       formEl.reset();
       await load();
     } catch (err) {
@@ -45,6 +47,18 @@ export default function Projects() {
             Location
           </label>
           <input id="location" name="location" maxLength={300} className="input" placeholder="Plot 12, Sector 4" />
+        </div>
+        <div className="min-w-48 flex-1">
+          <label className="label" htmlFor="rule_pack">
+            Building rules
+          </label>
+          <select id="rule_pack" name="rule_pack" className="input">
+            {[...packs].sort((a, b) => Number(b.id.startsWith("generic")) - Number(a.id.startsWith("generic"))).map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.jurisdiction}
+              </option>
+            ))}
+          </select>
         </div>
         <button className="btn">New project</button>
       </form>

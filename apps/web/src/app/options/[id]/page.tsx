@@ -73,6 +73,9 @@ export default function OptionPage() {
             {fails ? `${fails} failed checks` : "All hard-rule checks pass"}
             {unknowns ? ` · ${unknowns} unknown` : ""} · rule pack {opt.layout.rule_pack} (provisional)
           </p>
+          <p className="max-w-3xl text-sm text-amber-800" data-testid="rule-note">
+            {opt.rule_note}
+          </p>
         </div>
         <div className="flex gap-2">
           <a className="btn" href={`/api/v1/options/${opt.id}/model.ifc`} data-testid="download-ifc">

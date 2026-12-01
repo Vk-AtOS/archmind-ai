@@ -8,6 +8,7 @@ from archmind.design.brief import DesignBrief
 from archmind.design.geometry import Rect
 from archmind.design.layout import LayoutOption
 from archmind.design.rules import RulePack
+from archmind.design.walls import STOREY_HEIGHT
 
 Result = Literal["pass", "fail", "unknown"]
 
@@ -49,13 +50,26 @@ def _internal(rule_id: str, subject: str, ok: bool) -> CheckItem:
 
 
 def run_checks(opt: LayoutOption, brief: DesignBrief, pack: RulePack) -> list[CheckItem]:
+    pack = pack.for_plot(brief.plot_width_m, brief.plot_depth_m)
     plot_area = opt.plot.area
+    sb = brief.setbacks
+    if pack.get("setback.side.one.min"):  # small plots: a gap is needed on any one side only
+        sides = [_cmp(pack, "setback.side.one.min", "plot (wider side)", max(sb.left, sb.right), "min", "m")]
+    else:
+        sides = [
+            _cmp(pack, "setback.side.min", "plot (left)", sb.left, "min", "m"),
+            _cmp(pack, "setback.side.min", "plot (right)", sb.right, "min", "m"),
+        ]
+    if pack.get("height.max"):
+        # ponytail: nominal storeys only; add plinth, parapet and stilt once layouts model them.
+        height = _cmp(pack, "height.max", "building", len(opt.floors) * STOREY_HEIGHT, "max", "m")
+    else:
+        height = _cmp(pack, "floors.max", "building", len(opt.floors), "max", "count")
     items = [
         _cmp(pack, "setback.front.min", "plot", brief.setbacks.front, "min", "m"),
         _cmp(pack, "setback.rear.min", "plot", brief.setbacks.rear, "min", "m"),
-        _cmp(pack, "setback.side.min", "plot (left)", brief.setbacks.left, "min", "m"),
-        _cmp(pack, "setback.side.min", "plot (right)", brief.setbacks.right, "min", "m"),
-        _cmp(pack, "floors.max", "building", len(opt.floors), "max", "count"),
+        *sides,
+        height,
         _cmp(pack, "coverage.max", "building", opt.floors[0].footprint.area / plot_area, "max", "ratio"),
         _cmp(
             pack, "far.max", "building", sum(f.footprint.area for f in opt.floors) / plot_area, "max", "ratio"
@@ -92,5 +106,10 @@ def _buildable(brief: DesignBrief) -> Rect:
 def hard_failures(opt: LayoutOption, brief: DesignBrief, pack: RulePack) -> list[CheckItem]:
     """Failures of rules the generator itself controls. Brief-level failures (setbacks) are reported,
     not used to discard options, because no layout can fix them."""
-    brief_level = {"setback.front.min", "setback.rear.min", "setback.side.min"}
+    brief_level = {
+        "setback.front.min",
+        "setback.rear.min",
+        "setback.side.min",
+        "setback.side.one.min",
+    }
     return [c for c in run_checks(opt, brief, pack) if c.result == "fail" and c.rule_id not in brief_level]
