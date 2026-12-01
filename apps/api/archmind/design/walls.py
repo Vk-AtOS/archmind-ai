@@ -3,6 +3,7 @@
 Centreline model: walls run along room/corridor/stair edges; rooms keep their centreline areas.
 """
 
+import math
 from typing import Literal
 
 from pydantic import BaseModel
@@ -14,8 +15,15 @@ from archmind.design.layout import Floor
 DOOR_W = {"bathroom": 0.75}
 DOOR_W_DEFAULT = 0.9
 ENTRANCE_W = 1.0
-WINDOW_W = {"bathroom": 0.6}
+DOOR_H = 2.1
+WINDOW_H, WINDOW_SILL = 1.2, 0.9
+WINDOW_W = {"bathroom": 0.75}  # 0.75 x 1.2 m = 0.9 sq m
 WINDOW_W_DEFAULT = 1.2
+# What windows are drawn to: area as a share of the clear floor area (ARCH-172). The checks compare
+# the result with the project's rule pack, so a stricter pack fails there instead of passing quietly.
+WINDOW_RATIO = {"kitchen": 1.25 / 6}
+WINDOW_RATIO_DEFAULT = 1 / 6
+WINDOW_MARGIN = 0.2  # kept clear at each end of the wall between centrelines (more than half a wall)
 
 
 class Wall(BaseModel):
@@ -119,6 +127,24 @@ def walls(floor: Floor) -> list[Wall]:
     return out
 
 
+def window_area(floor: Floor, room_id: str) -> tuple[float, float]:
+    """(total, largest single) window area of a room in square metres."""
+    found = [o.width * WINDOW_H for o in openings(floor) if o.room_id == room_id and o.kind == "window"]
+    return sum(found), max(found, default=0.0)
+
+
+def _window_widths(need: float, usual: float, caps: list[float]) -> list[float]:
+    """Share the width a room needs over its walls. Short walls fill first and the rest make up the
+    difference. No window is narrower than usual unless its wall is too short."""
+    out = [0.0] * len(caps)
+    for n, i in enumerate(sorted(range(len(caps)), key=lambda i: caps[i])):
+        share = need / (len(caps) - n)
+        width = max(min(caps[i], max(usual, math.ceil(share * 100 - 1e-9) / 100)), 0.0)
+        out[i] = math.floor(width * 100 + 1e-9) / 100
+        need = max(need - out[i], 0.0)
+    return out
+
+
 def openings(floor: Floor) -> list[Opening]:
     fp = floor.footprint
     out: list[Opening] = []
@@ -148,37 +174,32 @@ def openings(floor: Floor) -> list[Opening]:
             ("left", abs(rc.x - fp.x) < 1e-6, rc.x, cy, False, rc.d),
             ("right", abs(rc.x + rc.w - fp.x - fp.w) < 1e-6, rc.x + rc.w, cy, False, rc.d),
         ]
-        for side, on_edge, x, y, horiz, span in edges:
-            if not on_edge or side in floor.closed_sides:
-                continue
-            if r.type == "living" and r.floor == 0 and side == "front":
+        open_edges = [e for e in edges if e[1] and e[0] not in floor.closed_sides]
+        entrance = r.type == "living" and r.floor == 0
+        door_zone = ENTRANCE_W + WINDOW_MARGIN
+        caps = [
+            # The entrance sits at one end of the front wall, and the window gets the rest.
+            span - 2 * WINDOW_MARGIN - (door_zone if entrance and side == "front" else 0)
+            for side, _, _, _, _, span in open_edges
+        ]
+        need = floor.clear(rc).area * WINDOW_RATIO.get(r.type, WINDOW_RATIO_DEFAULT) / WINDOW_H
+        widths = _window_widths(need, WINDOW_W.get(r.type, WINDOW_W_DEFAULT), caps)
+        for (side, _, x, y, horiz, _span), width in zip(open_edges, widths, strict=True):
+            if entrance and side == "front":
                 out.append(
                     Opening(
                         id=f"{r.id}-ENT",
                         floor=r.floor,
                         kind="door",
                         room_id=r.id,
-                        x=x - span / 4,
+                        x=rc.x + WINDOW_MARGIN + ENTRANCE_W / 2,
                         y=y,
                         width=ENTRANCE_W,
                         horizontal=horiz,
                     )
                 )
-                out.append(
-                    Opening(
-                        id=f"{r.id}-W{side}",
-                        floor=r.floor,
-                        kind="window",
-                        room_id=r.id,
-                        x=x + span / 4,
-                        y=y,
-                        width=WINDOW_W_DEFAULT,
-                        horizontal=horiz,
-                    )
-                )
-                continue
-            w = min(WINDOW_W.get(r.type, WINDOW_W_DEFAULT), span - 0.4)
-            if w > 0.3:
+                x += door_zone / 2
+            if width > 0.3:
                 out.append(
                     Opening(
                         id=f"{r.id}-W{side}",
@@ -187,7 +208,7 @@ def openings(floor: Floor) -> list[Opening]:
                         room_id=r.id,
                         x=x,
                         y=y,
-                        width=round(w, 2),
+                        width=width,
                         horizontal=horiz,
                     )
                 )

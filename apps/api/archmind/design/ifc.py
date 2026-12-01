@@ -19,7 +19,16 @@ import ifcopenshell.guid
 import numpy as np
 
 from archmind.design.layout import LayoutOption
-from archmind.design.walls import STOREY_HEIGHT, Opening, Wall, openings, walls
+from archmind.design.walls import (
+    DOOR_H,
+    STOREY_HEIGHT,
+    WINDOW_H,
+    WINDOW_SILL,
+    Opening,
+    Wall,
+    openings,
+    walls,
+)
 
 NAMESPACE = uuid.UUID("6f1c2b8e-2b7a-4e8a-9a0e-7b1b3c6d5e4f")
 SLAB_DEPTH = 0.15
@@ -136,7 +145,7 @@ def build(opt: LayoutOption, project_name: str = "ArchMind project") -> ifcopens
         for o in openings(floor):
             cls = "IfcDoor" if o.kind == "door" else "IfcWindow"
             el = entity(cls, o.id, f"opening/{o.id}")
-            height, sill = (2.1, 0.0) if o.kind == "door" else (1.2, 0.9)
+            height, sill = (DOOR_H, 0.0) if o.kind == "door" else (WINDOW_H, WINDOW_SILL)
             el.OverallWidth = o.width
             el.OverallHeight = height
             angle = 0.0 if o.horizontal else np.pi / 2

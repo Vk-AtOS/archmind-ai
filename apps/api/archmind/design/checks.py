@@ -6,10 +6,10 @@ from pydantic import BaseModel
 
 from archmind.design.brief import DesignBrief
 from archmind.design.geometry import Rect
-from archmind.design.layout import LayoutOption
+from archmind.design.layout import Floor, LayoutOption, Room
 from archmind.design.rules import RulePack
 from archmind.design.stairs import stair_size
-from archmind.design.walls import STOREY_HEIGHT, openings, stair_is_open
+from archmind.design.walls import STOREY_HEIGHT, openings, stair_is_open, window_area
 
 Result = Literal["pass", "fail", "unknown"]
 
@@ -68,6 +68,15 @@ def _stair_checks(pack: RulePack, label: str, clear: Rect) -> list[CheckItem]:
     return [*items, length, risers]
 
 
+def _window_check(pack: RulePack, floor: Floor, room: Room) -> CheckItem:
+    total, largest = window_area(floor, room.id)
+    if room.type == "bathroom":  # the rule is for a single window or ventilator
+        return _cmp(pack, "window.bathroom.area.min", room.id, largest, "min", "m2")
+    rule = "window.kitchen.area.ratio.min" if room.type == "kitchen" else "window.area.ratio.min"
+    area = floor.clear(room.rect).area
+    return _cmp(pack, rule, room.id, total / area if area > 0 else 0.0, "min", "ratio")
+
+
 def _internal(rule_id: str, subject: str, ok: bool) -> CheckItem:
     return CheckItem(
         rule_id=rule_id, subject=subject, result="pass" if ok else "fail", rule_status="internal"
@@ -116,6 +125,7 @@ def run_checks(opt: LayoutOption, brief: DesignBrief, pack: RulePack) -> list[Ch
         windowed = {o.room_id for o in openings(f) if o.kind == "window"}
         for r in f.rooms:
             items.append(_internal("room.has_window", r.id, r.id in windowed))
+            items.append(_window_check(pack, f, r))
             items.append(_internal("room.inside_footprint", r.id, f.footprint.contains(r.rect)))
             items.append(_cmp(pack, f"room.{r.type}.area.min", r.id, f.clear(r.rect).area, "min", "m2"))
             items.append(_cmp(pack, f"room.{r.type}.width.min", r.id, f.clear(r.rect).min_side, "min", "m"))

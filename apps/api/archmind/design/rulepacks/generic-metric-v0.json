@@ -25,6 +25,9 @@
     {"id": "stair.width.min", "value": 0.9, "unit": "m", "status": "provisional", "source": "placeholder"},
     {"id": "stair.tread.min", "value": 0.25, "unit": "m", "status": "provisional", "source": "placeholder"},
     {"id": "stair.riser.max", "value": 0.19, "unit": "m", "status": "provisional", "source": "placeholder"},
-    {"id": "stair.flight.risers.max", "value": 15, "unit": "count", "status": "provisional", "source": "placeholder"}
+    {"id": "stair.flight.risers.max", "value": 15, "unit": "count", "status": "provisional", "source": "placeholder"},
+    {"id": "window.area.ratio.min", "value": 0.166667, "unit": "ratio", "status": "provisional", "source": "placeholder"},
+    {"id": "window.kitchen.area.ratio.min", "value": 0.208333, "unit": "ratio", "status": "provisional", "source": "placeholder"},
+    {"id": "window.bathroom.area.min", "value": 0.9, "unit": "m2", "status": "provisional", "source": "placeholder"}
   ]
 }

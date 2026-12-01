@@ -15,12 +15,11 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from archmind.design.layout import LayoutOption, Room
-from archmind.design.walls import STOREY_HEIGHT, openings
+from archmind.design.walls import DOOR_H, STOREY_HEIGHT, WINDOW_H, openings
 
 CATALOG = Path(__file__).parent / "interiors" / "catalog.json"
 FIT_TOL = 0.001  # positions are stored to the millimetre, wall faces fall on half millimetres
 WALL_H = STOREY_HEIGHT - 0.15  # clear height below the slab
-DOOR_H, WINDOW_H = 2.1, 1.2
 Side = Literal["front", "rear", "left", "right"]
 Rot = Literal[0, 90, 180, 270]
 HEX = r"^#[0-9a-fA-F]{6}$"

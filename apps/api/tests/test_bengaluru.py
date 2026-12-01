@@ -191,3 +191,60 @@ def test_stairs_without_step_rules_are_unknown_not_pass() -> None:
     assert {c.result for c in checks if c.rule_id in ("stair.length", "stair.flight.risers.max")} == {
         "unknown"
     }
+
+
+@pytest.mark.parametrize(
+    ("w", "d", "sb", "beds"),
+    [
+        (6.096, 9.144, (0.75, 0, 0.6, 0), 1),
+        (9.144, 12.192, (0.9, 0.7, 0.7, 0), 2),
+        (9.144, 12.192, (0.9, 0.7, 0.7, 0), 3),
+        (12.192, 18.288, (1.0, 0.8, 0.8, 0.8), 3),
+    ],
+)
+def test_windows_are_big_enough_and_fit_their_walls(
+    w: float, d: float, sb: tuple[float, float, float, float], beds: int
+) -> None:
+    """ARCH-172 (BBMP Building Bye-laws 2003, 20.11(3)): 1/6 of the floor area, 25% more for kitchens,
+    and a 0.9 sq m window in bathrooms. Windows were a fixed size. They are 1.2 m high."""
+    b = house(w, d, sb, beds)
+    opts = generate(b, n=3)
+    assert opts
+    for o in opts:
+        for f in o.floors:
+            ops = openings(f)
+            for r in f.rooms:
+                c = f.clear(r.rect)
+                mine = [x for x in ops if x.room_id == r.id and x.kind == "window"]
+                total = sum(x.width for x in mine) * 1.2
+                if r.type == "bathroom":
+                    assert max(x.width for x in mine) * 1.2 >= 0.9 - 1e-6, r.id
+                else:
+                    assert total >= c.area / 6 * (1.25 if r.type == "kitchen" else 1) - 1e-6, r.id
+                for x in mine:  # inside the room's own clear wall, and clear of any door on that wall
+                    at, lo, hi = (x.x, c.x, c.x + c.w) if x.horizontal else (x.y, c.y, c.y + c.d)
+                    assert lo <= at - x.width / 2 and at + x.width / 2 <= hi, x.id
+                    for y in ops:
+                        same = y.horizontal == x.horizontal and (
+                            abs(y.y - x.y) < 1e-6 if x.horizontal else abs(y.x - x.x) < 1e-6
+                        )
+                        if y.id != x.id and same:
+                            gap = abs(y.x - x.x) if x.horizontal else abs(y.y - x.y)
+                            assert gap >= (x.width + y.width) / 2 + 0.1 - 1e-6, (x.id, y.id)
+        areas = [c for c in run_checks(o, b, load_pack(PACK)) if c.rule_id.startswith("window.")]
+        assert len(areas) == sum(len(f.rooms) for f in o.floors)
+        assert {c.result for c in areas} == {"pass"}
+
+
+def test_window_area_check_fails_when_too_small_and_is_unknown_without_a_rule() -> None:
+    b = house(9.144, 12.192, (0.9, 0.7, 0.7, 0), 2)
+    opt = generate(b, n=1)[0]
+    strict = load_pack(PACK).model_copy(deep=True)
+    for r in strict.rules:
+        if r.id.startswith("window."):
+            r.value *= 5
+    got = [c.result for c in run_checks(opt, b, strict) if c.rule_id.startswith("window.")]
+    assert "fail" in got
+    strict.rules = [r for r in strict.rules if not r.id.startswith("window.")]
+    got = [c.result for c in run_checks(opt, b, strict) if c.rule_id.startswith("window.")]
+    assert got and set(got) == {"unknown"}

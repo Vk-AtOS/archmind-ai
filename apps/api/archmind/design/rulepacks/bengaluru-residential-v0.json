@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "jurisdiction": "Bengaluru: Residential (Main), independent house, regular mid-block plot",
   "units": "m",
-  "status_note": "Provisional: not yet checked by a local architect. Not covered: corner plots or plots with roads on two sides, irregular plots, fixed building lines, drain and lake buffers, narrow access (under 3.5 m), parking, light and ventilation, and other zones. FAR above 360 sq m is not covered, and FAR changes between 2007 and 2025 still need checking. Room and corridor sizes are ArchMind defaults, not bylaws. Stair headroom is not checked, and the stair rules come from a copy of the 2003 bye-laws, so later changes still need checking.",
+  "status_note": "Provisional: not yet checked by a local architect. Not covered: corner plots or plots with roads on two sides, irregular plots, fixed building lines, drain and lake buffers, narrow access (under 3.5 m), parking, ventilation shafts, the 7.5 m limit on distance from a window, and other zones. FAR above 360 sq m is not covered, and FAR changes between 2007 and 2025 still need checking. Room and corridor sizes are ArchMind defaults, not bylaws. Stair headroom is not checked, and the stair and window rules come from a copy of the 2003 bye-laws, so later changes still need checking.",
   "rules": [
     {"id": "setback.front.min", "value": 0.75, "unit": "m", "status": "provisional", "source": "Karnataka Gazette 5 Jan 2026, UDD 235 MNJ 2025(E), Table 8 row 1", "plot_over_m2": 0, "plot_upto_m2": 60},
     {"id": "setback.rear.min", "value": 0, "unit": "m", "status": "provisional", "source": "Karnataka Gazette 5 Jan 2026, UDD 235 MNJ 2025(E), Table 8 row 1 (none required)", "plot_over_m2": 0, "plot_upto_m2": 60},
@@ -35,6 +35,9 @@
     {"id": "stair.width.min", "value": 1.0, "unit": "m", "status": "provisional", "source": "BBMP Building Bye-laws 2003, 20.6 (NAREDCO copy)"},
     {"id": "stair.tread.min", "value": 0.25, "unit": "m", "status": "provisional", "source": "BBMP Building Bye-laws 2003, 20.6 (NAREDCO copy)"},
     {"id": "stair.riser.max", "value": 0.19, "unit": "m", "status": "provisional", "source": "BBMP Building Bye-laws 2003, 20.6 (NAREDCO copy)"},
-    {"id": "stair.flight.risers.max", "value": 15, "unit": "count", "status": "provisional", "source": "BBMP Building Bye-laws 2003, 20.6 (NAREDCO copy)"}
+    {"id": "stair.flight.risers.max", "value": 15, "unit": "count", "status": "provisional", "source": "BBMP Building Bye-laws 2003, 20.6 (NAREDCO copy)"},
+    {"id": "window.area.ratio.min", "value": 0.166667, "unit": "ratio", "status": "provisional", "source": "BBMP Building Bye-laws 2003, 20.11(3) (NAREDCO copy)"},
+    {"id": "window.kitchen.area.ratio.min", "value": 0.208333, "unit": "ratio", "status": "provisional", "source": "BBMP Building Bye-laws 2003, 20.11(3) (NAREDCO copy) (1/6 plus 25%)"},
+    {"id": "window.bathroom.area.min", "value": 0.9, "unit": "m2", "status": "provisional", "source": "BBMP Building Bye-laws 2003, 20.11(3) (NAREDCO copy)"}
   ]
 }
