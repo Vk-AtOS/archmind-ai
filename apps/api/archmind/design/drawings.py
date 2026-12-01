@@ -94,7 +94,7 @@ def plan_svg(opt: LayoutOption, level: int, project: str = "ArchMind project", u
         parts.append(
             f'<line x1="{X(x1)}" y1="{Y(y1)}" x2="{X(x2)}" y2="{Y(y2)}" stroke="{colour}" stroke-width="5"/>'
         )
-    fp = floor.footprint
+    fp = floor.outer
     parts.append(
         f'<text x="{X(fp.x + fp.w / 2)}" y="{Y(fp.y + fp.d) - 8}" font-size="11" text-anchor="middle">{length(fp.w, unit)}</text>'
     )
@@ -106,7 +106,7 @@ def plan_svg(opt: LayoutOption, level: int, project: str = "ArchMind project", u
     title = f"{project} - {opt.id} - floor {level} - rule pack {opt.rule_pack} - generator {opt.generator_version}"
     parts.append(f'<text x="20" y="{ty + 17}" font-size="11">{escape(title)}</text>')
     parts.append(
-        f'<text x="20" y="{ty + 32}" font-size="10" fill="#c0392b">CONCEPT - NOT FOR CONSTRUCTION. 1 m = {SCALE} px. Red: doors, blue: windows.</text>'
+        f'<text x="20" y="{ty + 32}" font-size="10" fill="#c0392b">CONCEPT - NOT FOR CONSTRUCTION. 1 m = {SCALE} px. Red: doors, blue: windows. Overall size is to the outside of the walls.</text>'
     )
     parts.append("</svg>")
     return "\n".join(parts)
