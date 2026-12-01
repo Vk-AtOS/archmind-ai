@@ -132,22 +132,25 @@ export default function Room3D({ room, finish, items, byId, walls, floors, selec
     c.content.clear();
     const g = c.content;
 
+    const inset = room.inset;
+    const cw = room.w - inset.left - inset.right;
+    const cd = room.d - inset.front - inset.rear;
     const fl = floors.get(finish.floor);
     if (fl) {
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(room.w, room.d), texturedMat(fl, null, room.w, room.d));
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), texturedMat(fl, null, cw, cd));
       floor.rotation.x = -Math.PI / 2;
-      floor.position.set(room.w / 2, 0, -room.d / 2);
+      floor.position.set(inset.left + cw / 2, 0, -(inset.front + cd / 2));
       floor.receiveShadow = true;
       g.add(floor);
     }
 
-    const sides: [Side, number][] = [
-      ["front", room.w],
-      ["rear", room.w],
-      ["left", room.d],
-      ["right", room.d],
+    const sides: [Side, number, number][] = [
+      ["front", inset.left, room.w - inset.right],
+      ["rear", inset.left, room.w - inset.right],
+      ["left", inset.front, room.d - inset.rear],
+      ["right", inset.front, room.d - inset.rear],
     ];
-    for (const [side, len] of sides) {
+    for (const [side, start, end] of sides) {
       const fid = finish.feature && finish.feature_side === side ? finish.feature : finish.wall;
       const wf = walls.get(fid);
       if (!wf) continue;
@@ -155,17 +158,17 @@ export default function Room3D({ room, finish, items, byId, walls, floors, selec
       const ops = room.openings.filter((o) => o.side === side).sort((a, b) => a.offset - b.offset);
       // wall split into rectangles around the openings: [u0, u1, v0, v1]
       const rects: [number, number, number, number][] = [];
-      let u = 0;
+      let u = start;
       for (const o of ops) {
-        const a = Math.max(0, o.offset - o.width / 2);
-        const b = Math.min(len, o.offset + o.width / 2);
+        const a = Math.max(start, o.offset - o.width / 2);
+        const b = Math.min(end, o.offset + o.width / 2);
         if (a > u) rects.push([u, a, 0, WALL_H]);
         if (o.kind === "door") rects.push([a, b, DOOR_H, WALL_H]);
         else rects.push([a, b, 0, SILL], [a, b, HEAD, WALL_H]);
         addOpening(g, side, o.kind, a, b, room);
         u = Math.max(u, b);
       }
-      if (u < len) rects.push([u, len, 0, WALL_H]);
+      if (u < end) rects.push([u, end, 0, WALL_H]);
       for (const [u0, u1, v0, v1] of rects) {
         const plane = new THREE.Mesh(new THREE.PlaneGeometry(u1 - u0, v1 - v0), texturedMat(wf, colour, u1 - u0, v1 - v0, u0, v0));
         place(plane, side, (u0 + u1) / 2, (v0 + v1) / 2, room);
@@ -200,15 +203,15 @@ export default function Room3D({ room, finish, items, byId, walls, floors, selec
 
 function place(m: THREE.Object3D, side: Side, u: number, v: number, room: RoomInfo) {
   if (side === "front") {
-    m.position.set(u, v, 0);
+    m.position.set(u, v, -room.inset.front);
     m.rotation.y = Math.PI;
   } else if (side === "rear") {
-    m.position.set(u, v, -room.d);
+    m.position.set(u, v, -(room.d - room.inset.rear));
   } else if (side === "left") {
-    m.position.set(0, v, -u);
+    m.position.set(room.inset.left, v, -u);
     m.rotation.y = Math.PI / 2;
   } else {
-    m.position.set(room.w, v, -u);
+    m.position.set(room.w - room.inset.right, v, -u);
     m.rotation.y = -Math.PI / 2;
   }
 }

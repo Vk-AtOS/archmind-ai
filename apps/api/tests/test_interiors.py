@@ -54,6 +54,39 @@ def test_fit_checks_catch_overlap_door_and_outside() -> None:
     assert ("d", "item.inside_room") in rules and ("e", "item.room_type") in rules
 
 
+def test_fit_checks_stop_at_the_real_wall_face_and_saved_positions_do_not_move() -> None:
+    """ARCH-166: every wall was treated as 60 mm thick, but an outer wall takes 115 mm of the room."""
+    layout = LAYOUTS[0]
+    rects = {r.id: (f, r.rect) for f in layout.floors for r in f.rooms}
+    living = next(r for r in room_info(layout) if r.type == "living" and r.floor == 0)
+    for ri in room_info(layout):  # saved positions are measured from this corner: it must not move
+        rc = rects[ri.id][1]
+        assert (ri.x, ri.y, ri.w, ri.d) == (rc.x, rc.y, rc.w, rc.d)
+    assert living.y == layout.floors[0].footprint.y  # its front wall is an outer wall
+
+    def rules(item: str, gap: float) -> set[str]:
+        depth = catalog().item(item).d
+        p = Placement(uid="a", item_id=item, room_id=living.id, x=living.w / 2, y=gap + depth / 2)
+        return {i.rule for i in fit_issues(layout, Interior(theme="modern", rooms={}, items=[p]))}
+
+    assert "item.inside_room" in rules("side_table", 0.06)  # 55 mm inside the outer wall
+    assert "item.inside_room" not in rules("side_table", 0.115)
+
+
+def test_finish_areas_stop_at_the_wall_faces() -> None:
+    layout = LAYOUTS[0]
+    floor, room = next((f, r) for f in layout.floors for r in f.rooms if r.type == "living")
+    clear = floor.clear(room.rect)
+    furnished = furnish(layout, "modern")
+    one = Interior(theme="modern", rooms={room.id: furnished.rooms[room.id]}, items=[])
+    lines = cost(layout, one).lines
+    assert sum(x.qty for x in lines if x.group == "Floor finishes") == pytest.approx(clear.area, abs=0.01)
+    ri = next(x for x in room_info(layout) if x.id == room.id)
+    cut = sum(o.width * (2.1 if o.kind == "door" else 1.2) for o in ri.openings)
+    wall = 2 * (clear.w + clear.d) * 2.85 - cut
+    assert sum(x.qty for x in lines if x.group == "Wall finishes") == pytest.approx(wall, abs=0.02)
+
+
 def test_cost_prices_items_and_finishes_and_feature_wall_changes_it() -> None:
     layout = LAYOUTS[0]
     it = furnish(layout, "modern")
