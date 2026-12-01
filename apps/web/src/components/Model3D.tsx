@@ -67,6 +67,15 @@ export default function Model3D({ layout, level = "all" }: { layout: Layout; lev
     const shown = level === "all" ? layout.floors : layout.floors.filter((f) => f.level === level);
     for (const floor of shown) {
       const y0 = floor.level * STOREY;
+      if (floor.terrace) {
+        const t = floor.terrace;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(t.w, 0.05, t.d), new THREE.MeshLambertMaterial({ color: 0xc9d3c9 }));
+        deck.position.set(t.x + t.w / 2, y0, t.y + t.d / 2);
+        scene.add(deck);
+        const tag = label("Terrace");
+        tag.position.set(t.x + t.w / 2, y0 + 1, t.y + t.d / 2);
+        scene.add(tag);
+      }
       for (const r of floor.rooms) {
         const slab = new THREE.Mesh(
           new THREE.BoxGeometry(r.rect.w, 0.05, r.rect.d),

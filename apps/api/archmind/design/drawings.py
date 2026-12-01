@@ -72,6 +72,14 @@ def plan_svg(opt: LayoutOption, level: int, project: str = "ArchMind project", u
         parts.append(
             f'<text x="{cx}" y="{cy + 12}" font-size="{detail_fs:.1f}" text-anchor="middle" fill="#555">{detail}</text>'
         )
+    if floor.terrace is not None:
+        t = floor.terrace
+        parts.append(
+            f'<rect x="{X(t.x)}" y="{Y(t.y + t.d)}" width="{t.w * SCALE:.1f}" height="{t.d * SCALE:.1f}" fill="#eef3ee" stroke="#777" stroke-dasharray="4 3"/>'
+        )
+        parts.append(
+            f'<text x="{X(t.x + t.w / 2)}" y="{Y(t.y + t.d / 2)}" font-size="{min(10.0, t.w * SCALE / 5):.1f}" text-anchor="middle">Terrace</text>'
+        )
     if floor.stair is not None:
         s = floor.stair
         parts.append(

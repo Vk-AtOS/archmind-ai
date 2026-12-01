@@ -20,7 +20,7 @@ export type BriefOut = { id: string; created_at: string; data: Record<string, un
 
 export type Rect = { x: number; y: number; w: number; d: number };
 export type Room = { id: string; type: string; name: string; floor: number; rect: Rect; target_area_m2: number };
-export type Floor = { level: number; footprint: Rect; corridor: Rect | null; stair: Rect | null; rooms: Room[] };
+export type Floor = { level: number; footprint: Rect; corridor: Rect | null; stair: Rect | null; terrace: Rect | null; rooms: Room[] };
 export type Layout = { id: string; plot: Rect; floors: Floor[]; rule_pack: string; generator_version: string };
 
 export type Check = {

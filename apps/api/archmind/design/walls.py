@@ -148,6 +148,20 @@ def _window_widths(need: float, usual: float, caps: list[float]) -> list[float]:
 def openings(floor: Floor) -> list[Opening]:
     fp = floor.footprint
     out: list[Opening] = []
+    t, c = floor.terrace, floor.corridor
+    if t is not None and c is not None:  # the corridor leads out to the terrace
+        out.append(
+            Opening(
+                id=f"F{floor.level}-Terrace-D",
+                floor=floor.level,
+                kind="door",
+                room_id=f"F{floor.level}-Terrace",
+                x=fp.x if t.x < fp.x else round(fp.x + fp.w, 2),
+                y=c.y + c.d / 2,
+                width=DOOR_W_DEFAULT,
+                horizontal=False,
+            )
+        )
     for r in floor.rooms:
         rc = r.rect
         cx, cy = rc.x + rc.w / 2, rc.y + rc.d / 2
