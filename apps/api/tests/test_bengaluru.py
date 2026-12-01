@@ -2,8 +2,9 @@ import pytest
 
 from archmind.design.brief import DesignBrief
 from archmind.design.checks import run_checks
-from archmind.design.layout import generate
+from archmind.design.layout import LayoutOption, generate
 from archmind.design.rules import list_packs, load_pack
+from archmind.design.walls import openings
 
 PACK = "bengaluru-residential-v0"
 
@@ -103,3 +104,32 @@ def test_area_checks_and_setback_check_use_the_outer_face() -> None:
     opt.floors[0].footprint = fp.model_copy(update={"x": b.setbacks.left})  # centreline on the setback line
     moved = {(c.rule_id, c.subject): c.result for c in run_checks(opt, b, load_pack(PACK))}
     assert moved[("footprint.inside_setbacks", "floor 0")] == "fail"
+
+
+def test_no_windows_on_a_wall_without_a_gap() -> None:
+    """ARCH-164: windows were put on walls right at the neighbour's boundary."""
+    b = house(9.144, 12.192, (0.9, 0.7, 0.7, 0.7), 2)
+    data = generate(b, n=1)[0].model_dump()
+    fp = data["floors"][0]["footprint"]
+    data["plot"]["w"] = fp["x"] + fp["w"] + 0.115  # outer face now exactly on the right boundary
+    opt = LayoutOption.model_validate(data)  # as a saved design is loaded
+    right = fp["x"] + fp["w"]
+    for f in opt.floors:
+        windows = [o for o in openings(f) if o.kind == "window"]
+        assert windows and not [o for o in windows if not o.horizontal and abs(o.x - right) < 1e-6]
+
+
+def test_a_room_without_a_window_fails_and_generated_rooms_all_have_one() -> None:
+    b = house(9.144, 12.192, (0.9, 0.7, 0.7, 0), 2)
+    opts = generate(b, n=3)
+    assert opts
+    for o in opts:
+        windowed = {x.room_id for f in o.floors for x in openings(f) if x.kind == "window"}
+        assert {r.id for f in o.floors for r in f.rooms} <= windowed
+    boxed = opts[0].model_copy(deep=True)
+    for f in boxed.floors:
+        f.rooms[0].rect = f.rooms[0].rect.model_copy(
+            update={"x": f.footprint.x + 1, "y": f.footprint.y + 1, "w": 1, "d": 1}
+        )
+    checks = [c for c in run_checks(boxed, b, load_pack(PACK)) if c.rule_id == "room.has_window"]
+    assert {c.subject for c in checks if c.result == "fail"} == {f.rooms[0].id for f in boxed.floors}

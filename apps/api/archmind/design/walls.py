@@ -114,7 +114,8 @@ def openings(floor: Floor) -> list[Opening]:
                     horizontal=True,
                 )
             )
-        # One window per external edge, entrance door on the front edge of the ground-floor living room.
+        # One window per external edge that has a gap to the boundary; entrance door on the front
+        # edge of the ground-floor living room.
         edges = [
             ("front", abs(rc.y - fp.y) < 1e-6, cx, rc.y, True, rc.w),
             ("rear", abs(rc.y + rc.d - fp.y - fp.d) < 1e-6, cx, rc.y + rc.d, True, rc.w),
@@ -122,7 +123,7 @@ def openings(floor: Floor) -> list[Opening]:
             ("right", abs(rc.x + rc.w - fp.x - fp.w) < 1e-6, rc.x + rc.w, cy, False, rc.d),
         ]
         for side, on_edge, x, y, horiz, span in edges:
-            if not on_edge:
+            if not on_edge or side in floor.closed_sides:
                 continue
             if r.type == "living" and r.floor == 0 and side == "front":
                 out.append(

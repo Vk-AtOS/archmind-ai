@@ -7,9 +7,9 @@ rule (check engine) are discarded; the rest are scored on soft goals.
 
 import math
 import random
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
 from archmind.design.brief import DEFAULT_AREA, DesignBrief
 from archmind.design.geometry import EXT_THICKNESS, Rect
@@ -19,6 +19,9 @@ GENERATOR_VERSION = "0.4.0"
 STAIR_W = 1.2
 STAIR_D = 3.0
 Side = Literal["front", "rear"]
+PlotSide = Literal["front", "rear", "left", "right"]
+# ponytail: our own default, not a bylaw; move to the rule pack once the bye-law is sourced.
+MIN_WINDOW_GAP = 0.6  # outer wall face to plot boundary
 
 
 class Room(BaseModel):
@@ -37,6 +40,7 @@ class Floor(BaseModel):
     corridor: Rect | None
     stair: Rect | None
     rooms: list[Room]
+    closed_sides: list[PlotSide] = Field(default_factory=list)  # too close to the boundary for windows
 
     @property
     def outer(self) -> Rect:
@@ -60,6 +64,19 @@ class LayoutOption(BaseModel):
     plot: Rect
     floors: list[Floor]
     score: Score | None = None
+
+    @model_validator(mode="after")
+    def _close_sides(self) -> Self:
+        """Worked out on every load, so saved designs, drawings, IFC and quantities all agree."""
+        for f in self.floors:
+            o, p = f.outer, self.plot
+            gaps: dict[PlotSide, float] = {
+                "rear": p.y + p.d - o.y - o.d,
+                "left": o.x - p.x,
+                "right": p.x + p.w - o.x - o.w,
+            }  # the front faces the road, so it always stays open
+            f.closed_sides = [s for s, gap in gaps.items() if gap < MIN_WINDOW_GAP - 1e-6]
+        return self
 
 
 MIN_FOOTPRINT_DEPTH = 7.0  # two bands of ~3 m plus a corridor
