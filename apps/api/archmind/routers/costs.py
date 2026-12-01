@@ -8,10 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from archmind.db import get_db
-from archmind.design.estimate import estimate, load_rates
+from archmind.design.estimate import estimate
 from archmind.design.quantities import compute
 from archmind.models import ActualCost, Organization
-from archmind.routers.projects import RATE_TABLE, _option
+from archmind.rates import option_rates
+from archmind.routers.projects import _option
 from archmind.security import Principal, audit, current
 
 router = APIRouter(prefix="/api/v1", tags=["costs"])
@@ -82,7 +83,7 @@ def record_actual(
     o, layout, _ = _option(db, p, option_id)
     if not _org(db, p).data_use_opt_in:
         raise HTTPException(409, "actual-cost capture is off; an admin must enable data use in settings")
-    est = estimate(compute(layout), load_rates(RATE_TABLE))
+    est = estimate(compute(layout), option_rates(db, o))
     if body.currency != est.currency:
         raise HTTPException(422, f"currency must be {est.currency}, the estimate's currency")
     a = ActualCost(

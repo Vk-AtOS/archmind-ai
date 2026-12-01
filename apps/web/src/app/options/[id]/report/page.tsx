@@ -44,7 +44,7 @@ export default function Report() {
         <h1 className="text-2xl font-semibold">ArchMind design report · {title}</h1>
         <p className="text-stone-600">
           Generated {new Date().toLocaleString()} · rule pack {opt.layout.rule_pack} (provisional) · generator{" "}
-          {opt.layout.generator_version} · rates {est.rate_table} · quantities v{opt.quantities.version}
+          {opt.layout.generator_version} · rates {est.rate_label} · quantities v{opt.quantities.version}
         </p>
         <p className="mt-1 font-medium text-red-700">
           Concept design, not for construction. Structural, services and code approval require qualified professionals.

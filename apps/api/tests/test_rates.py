@@ -1,0 +1,107 @@
+"""Private rate tables per organisation, chosen per project (ARCH-153)."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from archmind.design.estimate import load_rates, parse_rates
+from tests.test_api import BRIEF, add_user, org_admin
+
+ROWS = load_rates("sample-inr-v0").rates
+
+
+def csv_text(factor: float = 2) -> str:
+    return "\n".join(
+        ["item_id,description,unit,rate"]
+        + [f"{r.item_id},Partner {r.item_id},{r.unit},{r.rate * factor}" for r in ROWS]
+    )
+
+
+def body(**over: object) -> dict[str, object]:
+    base = {"name": "Partner", "city": "Bengaluru", "source": "Builder quote", "effective_from": "2026-12-01"}
+    return {**base, "csv": csv_text(), **over}
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda t: t.replace("item_id,description", "item,description"), "first line"),
+        (lambda t: "\n".join(t.splitlines()[:-1]), "missing items: window_count"),
+        (lambda t: t + "\n" + t.splitlines()[1], "appears twice"),
+        (lambda t: t + "\ngold_taps,Taps,no,5", "unknown item"),
+        (lambda t: t.replace(",m3,", ",m2,", 1), "priced per m3"),
+        (lambda t: t.replace("13000", "nan"), "above 0"),
+        (lambda t: t.replace("13000", "inf"), "above 0"),
+        (lambda t: t.replace("13000", "-5"), "above 0"),
+        (lambda t: t.replace("Partner masonry_volume", "=HYPERLINK(1)"), "must be 1 to 200"),
+        (lambda t: t.replace("Partner masonry_volume,", ""), "expected 4 columns"),
+    ],
+)
+def test_bad_files_are_refused_with_a_reason(change, message: str) -> None:  # type: ignore[no-untyped-def]
+    text = change(csv_text())
+    assert text != csv_text()
+    with pytest.raises(ValueError, match=message):
+        parse_rates(text, "INR")
+
+
+def test_project_uses_its_own_rates_and_history_keeps_the_old_ones(client: TestClient) -> None:
+    a, _ = org_admin(client)
+    pr = a.post("/api/v1/projects", json={"name": "P"}).json()
+    other = a.post("/api/v1/projects", json={"name": "Other"}).json()
+    opt = a.post(f"/api/v1/projects/{pr['id']}/briefs", json=BRIEF).json()["options"][0]
+    a.put("/api/v1/org/settings", json={"data_use_opt_in": True})
+    actual = {"total": 1_000_000, "currency": "INR"}
+    first = a.post(f"/api/v1/options/{opt['id']}/actual-costs", json=actual).json()
+    assert first["rate_table"] == pr["rate_table"] == "sample-inr-v0"
+
+    table = a.post("/api/v1/rate-tables", json=body())
+    assert table.status_code == 201, table.text
+    tid = table.json()["id"]
+    assert table.json()["status"] == "partner-supplied"
+    r = a.put(f"/api/v1/projects/{pr['id']}/rate-table", json={"rate_table": tid})
+    assert r.status_code == 200 and r.json()["rate_table"] == tid
+
+    est = a.get(f"/api/v1/options/{opt['id']}").json()["estimate"]
+    assert est["total"] == pytest.approx(opt["estimate_total"] * 2, abs=1)
+    assert est["rate_table"] == tid and est["rate_label"] == "Partner (Bengaluru, from 2026-12-01)"
+    assert any("partner-supplied" in w for w in est["warnings"])
+    listed = a.get(f"/api/v1/projects/{pr['id']}/briefs").json()[0]["options"][0]
+    assert listed["estimate_total"] == est["total"]
+    assert a.get(f"/api/v1/projects/{other['id']}").json()["rate_table"] == "sample-inr-v0"
+
+    a.post(f"/api/v1/options/{opt['id']}/actual-costs", json=actual)
+    costs = a.get(f"/api/v1/options/{opt['id']}/actual-costs").json()
+    assert [c["rate_table"] for c in costs] == [tid, "sample-inr-v0"]
+    assert costs[1]["estimate_total"] == first["estimate_total"]
+
+
+def test_rate_tables_are_private_and_only_admins_upload(client: TestClient) -> None:
+    assert client.get("/api/v1/rate-tables").status_code == 401
+    a, _ = org_admin(client)
+    tid = a.post("/api/v1/rate-tables", json=body()).json()["id"]
+    b, _ = org_admin(client)
+    assert [t["id"] for t in b.get("/api/v1/rate-tables").json()] == ["sample-inr-v0"]
+    theirs = b.post("/api/v1/projects", json={"name": "B"}).json()
+    url = f"/api/v1/projects/{theirs['id']}/rate-table"
+    for bad in (tid, "00000000-0000-0000-0000-000000000000", "../sample-inr-v0", "nope"):
+        r = b.put(url, json={"rate_table": bad})
+        assert (r.status_code, r.json()["detail"]) == (422, "unknown rate table")
+    mine = a.post("/api/v1/projects", json={"name": "A"}).json()
+    assert b.put(f"/api/v1/projects/{mine['id']}/rate-table", json={"rate_table": tid}).status_code == 404
+    for role in ("project_manager", "contributor", "reviewer", "viewer"):
+        u = add_user(a, role)
+        assert u.post("/api/v1/rate-tables", json=body()).status_code == 403
+        r = u.put(f"/api/v1/projects/{mine['id']}/rate-table", json={"rate_table": tid})
+        assert r.status_code == (200 if role == "project_manager" else 403)
+    assert a.post("/api/v1/rate-tables", json=body(csv="x")).status_code == 422
+    assert a.post("/api/v1/rate-tables", json=body(source="")).status_code == 422
+
+
+def test_template_is_refused_blank_and_accepted_once_filled_in(client: TestClient) -> None:
+    assert client.get("/api/v1/rate-tables/template.csv").status_code == 401
+    a, _ = org_admin(client)
+    blank = a.get("/api/v1/rate-tables/template.csv").text
+    r = a.post("/api/v1/rate-tables", json=body(csv=blank))
+    assert r.status_code == 422 and "above 0" in r.json()["detail"]
+    head, *rows = blank.splitlines()
+    filled = "\n".join([head, *(f"{x}123.5" for x in rows)])
+    assert a.post("/api/v1/rate-tables", json=body(csv=filled)).status_code == 201

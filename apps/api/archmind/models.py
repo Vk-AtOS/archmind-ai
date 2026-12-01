@@ -1,7 +1,7 @@
 """Persistence model (ARCH-27, 28, 33, 35). Every project-scoped row carries org_id for tenant checks."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import JSON, ForeignKey, Index, String, UniqueConstraint
@@ -72,6 +72,10 @@ class Project(Base):
     name: Mapped[str] = mapped_column(String(200))
     location: Mapped[str] = mapped_column(String(300), default="")
     rule_pack: Mapped[str] = mapped_column(String(100), default="generic-metric-v0")
+    # A built-in table id, or the id of one of this organisation's own rate tables (ARCH-153).
+    rate_table: Mapped[str] = mapped_column(
+        String(100), default="sample-inr-v0", server_default="sample-inr-v0"
+    )
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
@@ -129,6 +133,22 @@ class ActualCost(Base):
     note: Mapped[str] = mapped_column(String(1000), default="")
     recorded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class OrgRateTable(Base):
+    """An organisation's own rates (ARCH-153). Private to it, and append-only: new prices are a new row."""
+
+    __tablename__ = "org_rate_tables"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_id)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    city: Mapped[str] = mapped_column(String(100))
+    currency: Mapped[str] = mapped_column(String(3))
+    source: Mapped[str] = mapped_column(String(300))
+    effective_from: Mapped[date]
+    rates: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class LayoutRating(Base):

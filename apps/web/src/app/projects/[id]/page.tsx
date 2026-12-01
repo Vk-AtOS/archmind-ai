@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { RatePicker } from "@/components/RateTables";
 import Shell from "@/components/Shell";
 import { api, errorText } from "@/lib/api";
 import { type BriefOut, money, type Project } from "@/lib/types";
@@ -20,10 +21,15 @@ export default function ProjectPage() {
   const unit = useUnit();
   const metres = (f: FormData, k: string) => Math.round(fromUnit(num(f, k), unit) * 1000) / 1000;
 
+  const rateTable = project?.rate_table;
   useEffect(() => {
     api<Project>(`/projects/${id}`).then(setProject, (e) => setError(errorText(e)));
-    api<BriefOut[]>(`/projects/${id}/briefs`).then(setBriefs, (e) => setError(errorText(e)));
   }, [id]);
+  // Estimates on the cards depend on the project's rates, so they reload when the rates change.
+  useEffect(() => {
+    if (!rateTable) return;
+    api<BriefOut[]>(`/projects/${id}/briefs`).then(setBriefs, (e) => setError(errorText(e)));
+  }, [id, rateTable]);
 
   async function generate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -79,6 +85,8 @@ export default function ProjectPage() {
       <p className="mb-6 text-sm text-amber-800" data-testid="rule-note">
         {project?.rule_note}
       </p>
+
+      {project && <RatePicker project={project} onChange={setProject} />}
 
       <form onSubmit={generate} className="card mb-8">
         <h2 className="mb-3 font-medium">New brief</h2>

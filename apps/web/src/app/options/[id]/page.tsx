@@ -52,6 +52,7 @@ export default function OptionPage() {
       ...est.lines.map((l) => [l.item_id, l.description, l.qty, l.unit, l.rate, l.amount, est.currency]),
       ["total", "", "", "", "", est.total, est.currency],
       ["note", est.label, "", "", "", "", ""],
+      ["rates", `Rates: ${est.rate_label}`, "", "", "", "", ""],
     ];
     const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
@@ -134,7 +135,7 @@ export default function OptionPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="card">
           <h2 className="mb-1 font-medium">Estimate</h2>
-          <p className="mb-3 text-xs text-amber-700">{est.label}. {est.warnings.join(" ")}</p>
+          <p className="mb-3 text-xs text-amber-700">{est.label}. Rates: {est.rate_label}. {est.warnings.join(" ")}</p>
           <table className="w-full text-sm">
             <tbody>
               {est.lines.map((l) => (

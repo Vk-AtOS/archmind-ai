@@ -11,17 +11,17 @@ from archmind.db import get_db
 from archmind.design.brief import DesignBrief
 from archmind.design.checks import CheckItem, run_checks
 from archmind.design.drawings import ScheduleRow, plan_svg, schedule
-from archmind.design.estimate import Estimate, estimate, load_rates
+from archmind.design.estimate import Estimate, RateTable, estimate
 from archmind.design.ifc import build
 from archmind.design.layout import LayoutOption, generate
 from archmind.design.quantities import Quantities, compute
 from archmind.design.rules import list_packs, load_pack
 from archmind.design.units import Unit
 from archmind.models import Brief, DesignOption, Project
+from archmind.rates import find_table, option_rates, project_rates
 from archmind.security import Principal, audit, current
 
 router = APIRouter(prefix="/api/v1", tags=["projects"])
-RATE_TABLE = "sample-inr-v0"  # ponytail: per-project rate table once real tables exist (ARCH-153)
 
 
 class ProjectIn(BaseModel):
@@ -47,6 +47,7 @@ class ProjectOut(BaseModel):
     location: str
     rule_pack: str
     rule_note: str
+    rate_table: str
     created_at: str
 
 
@@ -97,10 +98,10 @@ def _option(
     return o, LayoutOption.model_validate(o.layout), DesignBrief.model_validate(b.data)
 
 
-def _summary(o: DesignOption, layout: LayoutOption, brief: DesignBrief) -> OptionSummary:
+def _summary(o: DesignOption, layout: LayoutOption, brief: DesignBrief, rates: RateTable) -> OptionSummary:
     checks = run_checks(layout, brief, load_pack(brief.rule_pack))
     q = compute(layout)
-    est = estimate(q, load_rates(RATE_TABLE))
+    est = estimate(q, rates)
     return OptionSummary(
         id=o.id,
         label=o.label,
@@ -120,6 +121,7 @@ def _out(pr: Project) -> ProjectOut:
         location=pr.location,
         rule_pack=pr.rule_pack,
         rule_note=load_pack(pr.rule_pack).status_note,
+        rate_table=pr.rate_table,
         created_at=pr.created_at.isoformat(),
     )
 
@@ -161,6 +163,28 @@ def get_project(
     return _out(_project(db, p, project_id))
 
 
+class RateChoice(BaseModel):
+    rate_table: str = Field(min_length=1, max_length=100)
+
+
+@router.put("/projects/{project_id}/rate-table", response_model=ProjectOut)
+def set_rate_table(
+    project_id: uuid.UUID,
+    body: RateChoice,
+    p: Principal = Depends(current),
+    db: Session = Depends(get_db),
+) -> ProjectOut:
+    p.require("create_project")
+    pr = _project(db, p, project_id)
+    table = find_table(db, p.org_id, body.rate_table)
+    if table is None:  # same answer for missing and other tenants: no existence leak
+        raise HTTPException(422, "unknown rate table")
+    audit(db, "project.rate_table", p.org_id, p.user.id, str(pr.id), old=pr.rate_table, new=table.id)
+    pr.rate_table = table.id
+    db.commit()
+    return _out(pr)
+
+
 @router.post("/projects/{project_id}/briefs", response_model=BriefOut, status_code=201)
 def create_brief(
     project_id: uuid.UUID,
@@ -197,11 +221,12 @@ def create_brief(
     db.flush()
     audit(db, "brief.create", p.org_id, p.user.id, str(b.id), options=len(rows))
     db.commit()
+    rates = project_rates(db, pr)
     return BriefOut(
         id=b.id,
         created_at=b.created_at.isoformat(),
         data=b.data,
-        options=[_summary(o, lo, brief) for o, lo in rows],
+        options=[_summary(o, lo, brief, rates) for o, lo in rows],
     )
 
 
@@ -211,12 +236,13 @@ def list_briefs(
 ) -> list[BriefOut]:
     pr = _project(db, p, project_id)
     out = []
+    rates = project_rates(db, pr)
     for b in db.scalars(select(Brief).where(Brief.project_id == pr.id).order_by(Brief.created_at.desc())):
         brief = DesignBrief.model_validate(b.data)
         opts = db.scalars(
             select(DesignOption).where(DesignOption.brief_id == b.id).order_by(DesignOption.label)
         )
-        summaries = [_summary(o, LayoutOption.model_validate(o.layout), brief) for o in opts]
+        summaries = [_summary(o, LayoutOption.model_validate(o.layout), brief, rates) for o in opts]
         out.append(BriefOut(id=b.id, created_at=b.created_at.isoformat(), data=b.data, options=summaries))
     return out
 
@@ -234,7 +260,7 @@ def get_option(
         rule_note=load_pack(brief.rule_pack).status_note,
         checks=run_checks(layout, brief, load_pack(brief.rule_pack)),
         quantities=q,
-        estimate=estimate(q, load_rates(RATE_TABLE)),
+        estimate=estimate(q, option_rates(db, o)),
         schedule=schedule(layout),
     )
 

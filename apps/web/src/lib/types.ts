@@ -2,7 +2,8 @@
 // OpenAPI-generated client once the API surface stops changing every week.
 
 export type Me = { id: string; email: string; name: string; org_id: string; role: string };
-export type Project = { id: string; name: string; location: string; rule_pack: string; rule_note: string; created_at: string };
+export type Project = { id: string; name: string; location: string; rule_pack: string; rule_note: string; rate_table: string; created_at: string };
+export type RateTable = { id: string; label: string; status: string; source: string; currency: string };
 export type RulePack = { id: string; jurisdiction: string; status_note: string };
 
 export type OptionSummary = {
@@ -48,6 +49,7 @@ export type OptionDetail = {
     label: string;
     exclusions: string[];
     rate_table: string;
+    rate_label: string;
   };
   schedule: { floor: number; name: string; width_m: number; depth_m: number; area_m2: number }[];
 };

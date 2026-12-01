@@ -46,6 +46,7 @@ DUMMY_HASH = _ph.hash("timing-equaliser-not-a-real-password")
 # Write permissions per role; every role can read within its organisation.
 CAN = {
     "manage_users": {"admin"},
+    "manage_rates": {"admin"},
     "create_project": {"admin", "project_manager"},
     "create_brief": {"admin", "project_manager", "contributor"},
     "rate_layout": {"admin", "project_manager", "reviewer"},
