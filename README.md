@@ -1,5 +1,5 @@
 # ArchMind AI
-Plot and brief to a rule-compliant house design with a build cost. Source is visible; all rights reserved (see LICENSE).
+Turns a plot and a list of rooms into first-draft house layouts, with basic rule checks and an indicative partial estimate. Concept only, not for construction: rules are provisional and sample prices are placeholders. Source is visible; all rights reserved (see LICENSE).
 
 Specs and decisions: Confluence space ARCHMIND (start with "Strategy v2: Analyze, Suggest, Build (ADOPTED)" and "Execution Roadmap (v0)"). Work: Jira project ARCH, `labels = v0`.
 
