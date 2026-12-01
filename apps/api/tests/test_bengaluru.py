@@ -147,8 +147,8 @@ def test_size_checks_measure_between_wall_faces() -> None:
             corridor = got[("corridor.width.min", f"floor {f.level} corridor")]
             assert corridor.measured == pytest.approx(f.corridor.d - 0.115, abs=1e-3)
             assert corridor.result == "pass"
-            stair = got[("stair.width.min", f"floor {f.level} stair")]
-            assert stair.measured == pytest.approx(f.stair.w - 0.115 - 0.0575, abs=1e-3)
+            stair = got[("stair.width.min", f"floor {f.level} stair flight")]
+            assert stair.measured == pytest.approx((f.stair.w - 0.115 - 0.0575) / 2, abs=1e-3)  # per flight
     narrow = opts[0].model_copy(deep=True)
     c = narrow.floors[0].corridor
     assert c
@@ -156,3 +156,38 @@ def test_size_checks_measure_between_wall_faces() -> None:
     checks = run_checks(narrow, b, load_pack(PACK))
     item = next(x for x in checks if x.subject == "floor 0 corridor")
     assert item.result == "fail"
+
+
+def test_stair_space_fits_two_flights_that_meet_the_step_rules() -> None:
+    """ARCH-171 (BBMP Building Bye-laws 2003, 20.6). A 3.0 m storey needs 16 risers of 19 cm or less:
+    two flights of 8, so 7 treads of 25 cm plus a 1.0 m landing, and two 1.0 m flights side by side."""
+    for w, d, sb in ((9.144, 12.192, (0.9, 0.7, 0.7, 0)), (12.192, 18.288, (1.0, 0.8, 0.8, 0.8))):
+        b = house(w, d, sb, 2)
+        opts = generate(b, n=3)
+        assert opts
+        for o in opts:
+            for f in o.floors:
+                assert f.stair
+                c = f.clear(f.stair)
+                assert c.w >= 2.0 - 1e-6 and c.d >= 2.75 - 1e-6
+            got = {c.rule_id: c for c in run_checks(o, b, load_pack(PACK)) if c.rule_id.startswith("stair.")}
+            assert got["stair.width.min"].limit == 1.0 and got["stair.width.min"].result == "pass"
+            assert got["stair.length"].limit == 2.75 and got["stair.length"].result == "pass"
+            assert got["stair.flight.risers.max"].measured == 8
+
+    short = opts[0].model_copy(deep=True)
+    stair = short.floors[0].stair
+    assert stair
+    short.floors[0].stair = stair.model_copy(update={"w": 1.2, "d": 2.5})  # the old width, and too short
+    fails = {c.rule_id for c in run_checks(short, b, load_pack(PACK)) if c.result == "fail"}
+    assert {"stair.width.min", "stair.length"} <= fails
+
+
+def test_stairs_without_step_rules_are_unknown_not_pass() -> None:
+    b = house(9.144, 12.192, (0.9, 0.7, 0.7, 0), 2)
+    pack = load_pack(PACK).model_copy(deep=True)
+    pack.rules = [r for r in pack.rules if r.id not in ("stair.tread.min", "stair.riser.max")]
+    checks = run_checks(generate(b, n=1)[0], b, pack)
+    assert {c.result for c in checks if c.rule_id in ("stair.length", "stair.flight.risers.max")} == {
+        "unknown"
+    }

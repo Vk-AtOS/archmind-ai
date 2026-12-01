@@ -8,9 +8,9 @@ from typing import Literal
 from pydantic import BaseModel
 
 from archmind.design.geometry import EXT_THICKNESS, INT_THICKNESS
+from archmind.design.geometry import STOREY_HEIGHT as STOREY_HEIGHT
 from archmind.design.layout import Floor
 
-STOREY_HEIGHT = 3.0
 DOOR_W = {"bathroom": 0.75}
 DOOR_W_DEFAULT = 0.9
 ENTRANCE_W = 1.0

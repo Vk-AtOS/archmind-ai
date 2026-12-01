@@ -22,6 +22,9 @@
     {"id": "room.dining.area.min", "value": 7.5, "unit": "m2", "status": "provisional", "source": "placeholder"},
     {"id": "room.dining.width.min", "value": 2.4, "unit": "m", "status": "provisional", "source": "placeholder"},
     {"id": "corridor.width.min", "value": 1.0, "unit": "m", "status": "provisional", "source": "placeholder"},
-    {"id": "stair.width.min", "value": 0.9, "unit": "m", "status": "provisional", "source": "placeholder"}
+    {"id": "stair.width.min", "value": 0.9, "unit": "m", "status": "provisional", "source": "placeholder"},
+    {"id": "stair.tread.min", "value": 0.25, "unit": "m", "status": "provisional", "source": "placeholder"},
+    {"id": "stair.riser.max", "value": 0.19, "unit": "m", "status": "provisional", "source": "placeholder"},
+    {"id": "stair.flight.risers.max", "value": 15, "unit": "count", "status": "provisional", "source": "placeholder"}
   ]
 }

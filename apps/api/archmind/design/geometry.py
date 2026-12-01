@@ -5,6 +5,7 @@ from pydantic import BaseModel
 EPS = 1e-6
 EXT_THICKNESS = 0.23  # ponytail: one-brick external wall; make a rule-pack/spec value per market
 INT_THICKNESS = 0.115  # half-brick partition
+STOREY_HEIGHT = 3.0
 
 
 class Rect(BaseModel):
