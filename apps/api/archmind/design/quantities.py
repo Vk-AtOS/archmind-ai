@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from archmind.design.geometry import SLAB_DEPTH
 from archmind.design.layout import LayoutOption
-from archmind.design.walls import STOREY_HEIGHT, openings, walls
+from archmind.design.walls import STOREY_HEIGHT, WINDOW_H, openings, walls
 
 QUANTITY_VERSION = "0.1.0"
 
@@ -30,6 +30,7 @@ class Quantities(BaseModel):
 def compute(opt: LayoutOption) -> Quantities:
     ext_len = int_len = ext_vol = int_vol = 0.0
     doors = windows = 0
+    window_area = 0.0
     for f in opt.floors:
         for w in walls(f):
             vol = w.length * STOREY_HEIGHT * w.thickness
@@ -44,6 +45,7 @@ def compute(opt: LayoutOption) -> Quantities:
                 doors += 1
             else:
                 windows += 1
+                window_area += o.width * WINDOW_H
     built_up = sum(f.outer.area for f in opt.floors)
     carpet = sum(f.clear(r.rect).area for f in opt.floors for r in f.rooms)
     flooring = carpet + sum(f.clear(x).area for f in opt.floors for x in (f.corridor, f.stair) if x)
@@ -104,6 +106,7 @@ def compute(opt: LayoutOption) -> Quantities:
             "both faces of every wall, gross",
         ),
         ("door_count", "Doors", doors, "no", "one per room, plus the main entrance and any terrace door"),
+        ("window_area", "Window area", window_area, "m2", f"window widths x {WINDOW_H} m"),
         ("window_count", "Windows", windows, "no", "one per external room edge"),
     ]
     return Quantities(

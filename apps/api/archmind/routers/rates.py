@@ -9,7 +9,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from archmind.db import get_db
-from archmind.design.estimate import COLUMNS, SAMPLE_TABLE, RateTable, load_rates, parse_rates, safe_text
+from archmind.design.estimate import (
+    BUILT_IN_TABLES,
+    COLUMNS,
+    SAMPLE_TABLE,
+    RateTable,
+    load_rates,
+    parse_rates,
+    safe_text,
+)
 from archmind.models import OrgRateTable
 from archmind.rates import to_table
 from archmind.security import Principal, audit, current
@@ -53,7 +61,7 @@ def list_tables(p: Principal = Depends(current), db: Session = Depends(get_db)) 
     rows = db.scalars(
         select(OrgRateTable).where(OrgRateTable.org_id == p.org_id).order_by(OrgRateTable.created_at.desc())
     )
-    return [_out(load_rates(SAMPLE_TABLE)), *(_out(to_table(t)) for t in rows)]
+    return [*(_out(load_rates(t)) for t in BUILT_IN_TABLES), *(_out(to_table(t)) for t in rows)]
 
 
 @router.get("/rate-tables/template.csv")

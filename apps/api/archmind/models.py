@@ -74,7 +74,7 @@ class Project(Base):
     rule_pack: Mapped[str] = mapped_column(String(100), default="generic-metric-v0")
     # A built-in table id, or the id of one of this organisation's own rate tables (ARCH-153).
     rate_table: Mapped[str] = mapped_column(
-        String(100), default="sample-inr-v0", server_default="sample-inr-v0"
+        String(100), default="sample-inr-v1", server_default="sample-inr-v1"
     )
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
