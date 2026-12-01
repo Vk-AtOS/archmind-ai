@@ -4,12 +4,12 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from archmind.db import get_db
-from archmind.design.estimate import COLUMNS, SAMPLE_TABLE, RateTable, load_rates, parse_rates
+from archmind.design.estimate import COLUMNS, SAMPLE_TABLE, RateTable, load_rates, parse_rates, safe_text
 from archmind.models import OrgRateTable
 from archmind.rates import to_table
 from archmind.security import Principal, audit, current
@@ -26,6 +26,14 @@ class RateTableIn(BaseModel):
     source: str = Field(min_length=3, max_length=300)
     effective_from: date
     csv: str = Field(min_length=1, max_length=20_000)
+
+    @field_validator("name", "city", "source")
+    @classmethod
+    def _safe(cls, v: str) -> str:
+        v = safe_text(v)
+        if not v:
+            raise ValueError("must not be blank")
+        return v
 
 
 class RateTableOut(BaseModel):

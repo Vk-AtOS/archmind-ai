@@ -8,6 +8,7 @@ import ActualCost from "@/components/ActualCost";
 import RateLayout from "@/components/RateLayout";
 import Shell from "@/components/Shell";
 import { api, errorText } from "@/lib/api";
+import { toCsv } from "@/lib/csv";
 import { money, type OptionDetail } from "@/lib/types";
 import { area, areaLabel, checkText, len, qtyText, rateText, useUnit } from "@/lib/units";
 
@@ -54,7 +55,7 @@ export default function OptionPage() {
       ["note", est.label, "", "", "", "", ""],
       ["rates", `Rates: ${est.rate_label}`, "", "", "", "", ""],
     ];
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n");
+    const csv = toCsv(rows);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = `archmind-${opt!.label}-estimate.csv`;

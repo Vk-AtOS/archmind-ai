@@ -32,7 +32,7 @@ def body(**over: object) -> dict[str, object]:
         (lambda t: t.replace("13000", "nan"), "above 0"),
         (lambda t: t.replace("13000", "inf"), "above 0"),
         (lambda t: t.replace("13000", "-5"), "above 0"),
-        (lambda t: t.replace("Partner masonry_volume", "=HYPERLINK(1)"), "must be 1 to 200"),
+        (lambda t: t.replace("Partner masonry_volume", "=HYPERLINK(1)"), "must not start with"),
         (lambda t: t.replace("Partner masonry_volume,", ""), "expected 4 columns"),
     ],
 )
@@ -105,3 +105,28 @@ def test_template_is_refused_blank_and_accepted_once_filled_in(client: TestClien
     head, *rows = blank.splitlines()
     filled = "\n".join([head, *(f"{x}123.5" for x in rows)])
     assert a.post("/api/v1/rate-tables", json=body(csv=filled)).status_code == 201
+
+
+UNSAFE = [
+    "=1+1",
+    " =1+1",
+    "Bricks;=1+1",
+    "Bricks\t=1+1",
+    "Bricks\r=1+1",
+    "\uff1d1+1",
+    "\uff0b1",
+    "\uff0d1",
+    "\uff201",
+    "a\x00b",
+]
+
+
+@pytest.mark.parametrize("text", UNSAFE)
+def test_text_a_spreadsheet_could_run_is_refused_at_upload(client: TestClient, text: str) -> None:
+    """ARCH-170: only the first character of item descriptions was checked."""
+    a, _ = org_admin(client)
+    for field in ("name", "city", "source"):
+        assert a.post("/api/v1/rate-tables", json=body(**{field: text})).status_code == 422, field
+    quoted = csv_text().replace("Partner masonry_volume", f'"{text}"')
+    assert a.post("/api/v1/rate-tables", json=body(csv=quoted)).status_code == 422
+    assert [t["id"] for t in a.get("/api/v1/rate-tables").json()] == ["sample-inr-v0"]
