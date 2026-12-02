@@ -9,11 +9,20 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from archmind.db import utcnow
-from archmind.models import ActualCost, Brief, DesignOption, LayoutRating, OptionInterior, Project
+from archmind.models import (
+    ActualCost,
+    Brief,
+    DesignOption,
+    LayoutRating,
+    OptionInterior,
+    PilotFeedback,
+    Project,
+    UsageEvent,
+)
 from archmind.security import audit
 
 
@@ -27,6 +36,8 @@ class Footprint:
     actual_costs: int
     interiors: int
     files: int = 0
+    feedback: int = 0  # pilot feedback about the project or one of its options (ARCH-109)
+    usage_events: int = 0
 
     def as_meta(self) -> dict[str, int]:
         return {
@@ -36,6 +47,8 @@ class Footprint:
             "actual_costs": self.actual_costs,
             "interiors": self.interiors,
             "files": self.files,
+            "feedback": self.feedback,
+            "usage_events": self.usage_events,
         }
 
 
@@ -50,6 +63,11 @@ def _count(db: Session, model: type, column: Any, ids: list[uuid.UUID]) -> int:
     return db.scalar(select(func.count()).select_from(model).where(column.in_(ids))) or 0
 
 
+def _feedback_of(project_id: uuid.UUID, opts: list[uuid.UUID]) -> Any:
+    """Feedback tied to the project, or to one of its options."""
+    return or_(PilotFeedback.project_id == project_id, PilotFeedback.option_id.in_(opts))
+
+
 def footprint(db: Session, project_id: uuid.UUID) -> Footprint:
     opts = _option_ids(db, project_id)
     briefs = db.scalar(select(func.count()).select_from(Brief).where(Brief.project_id == project_id)) or 0
@@ -60,6 +78,14 @@ def footprint(db: Session, project_id: uuid.UUID) -> Footprint:
         actual_costs=_count(db, ActualCost, ActualCost.option_id, opts),
         interiors=_count(db, OptionInterior, OptionInterior.option_id, opts),
         files=len(stored_files(project_id)),
+        feedback=db.scalar(
+            select(func.count()).select_from(PilotFeedback).where(_feedback_of(project_id, opts))
+        )
+        or 0,
+        usage_events=db.scalar(
+            select(func.count()).select_from(UsageEvent).where(UsageEvent.project_id == project_id)
+        )
+        or 0,
     )
 
 
@@ -77,10 +103,16 @@ def delete_stored_files(project_id: uuid.UUID) -> int:
 def delete_project(
     db: Session, pr: Project, actor_id: uuid.UUID | None, reason: str = "admin_request"
 ) -> Footprint:
-    """Remove the project, its briefs, options and everything hanging off them, and any stored files.
-    One transaction with the audit event; the caller commits."""
+    """Remove the project, its briefs, options and everything hanging off them (including pilot feedback and
+    usage events), and any stored files.
+    One transaction with the audit event; the caller commits.
+    The audit event counts the removed pilot feedback and usage events, nothing else about them."""
     fp = footprint(db, pr.id)
     opts = _option_ids(db, pr.id)
+    # Pilot rows reference the project and its options by foreign key (ARCH-109): remove them first, in
+    # this transaction, so the project and option deletes below cannot fail on them.
+    db.execute(delete(PilotFeedback).where(_feedback_of(pr.id, opts)))
+    db.execute(delete(UsageEvent).where(UsageEvent.project_id == pr.id))
     if opts:
         for model in (OptionInterior, LayoutRating, ActualCost):
             db.execute(delete(model).where(model.option_id.in_(opts)))

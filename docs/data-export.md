@@ -50,8 +50,9 @@ printing, not that a PDF was saved.
   floor and the estimate CSV. A private rate table the project uses is included as `rate-table.json`,
   only in this archive of the owning organisation.
 - `DELETE /api/v1/projects/{id}` (organisation admin) with body `{"confirm": "<project name>"}`. The
-  project, briefs, options, ratings, actual costs, saved interiors and any stored files are removed in
-  one transaction. A `project.delete` audit event is written with the project id and row counts only,
+  project, briefs, options, ratings, actual costs, saved interiors, pilot feedback and usage events
+  about it (or its options), and any stored files are removed in one transaction. The archive and
+  JSON export do not include pilot feedback or usage events. A `project.delete` audit event is written with the project id and row counts only (including the number of feedback entries and usage events removed),
   no name, location or user data; it stays after the deletion. The organisation's rate tables are kept
   (they belong to the organisation, not the project).
 - Stored files: the API currently stores no files (drawings and models are generated on request), so

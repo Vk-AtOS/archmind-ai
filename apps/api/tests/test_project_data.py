@@ -170,6 +170,8 @@ def test_deletion_audit_event_survives_without_personal_data(client: TestClient)
         "actual_costs": 1,
         "interiors": 1,
         "files": 0,
+        "feedback": 0,
+        "usage_events": 2,  # brief_created and options_generated
     }
     assert (
         NAME not in json.dumps(events)
