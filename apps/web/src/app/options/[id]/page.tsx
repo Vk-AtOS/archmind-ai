@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import ActualCost from "@/components/ActualCost";
+import DemoGuide from "@/components/DemoGuide";
 import FeedbackButton from "@/components/FeedbackButton";
 import RateLayout from "@/components/RateLayout";
 import Shell from "@/components/Shell";
@@ -102,6 +103,8 @@ export default function OptionPage() {
           </a>
         </div>
       </div>
+
+      <DemoGuide page="option" />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card">

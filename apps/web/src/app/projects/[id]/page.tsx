@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import DemoGuide from "@/components/DemoGuide";
 import FeedbackButton from "@/components/FeedbackButton";
 import { RatePicker } from "@/components/RateTables";
 import Shell from "@/components/Shell";
@@ -89,6 +90,8 @@ export default function ProjectPage() {
       <p className="mb-6 text-sm text-amber-800" data-testid="rule-note">
         {project?.rule_note}
       </p>
+
+      <DemoGuide page="project" />
 
       {project && <RatePicker project={project} onChange={setProject} />}
 
