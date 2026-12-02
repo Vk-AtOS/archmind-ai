@@ -1,0 +1,66 @@
+# Limitations register
+
+What ArchMind v0 does not do, and what its outputs do not mean. Each line was checked against the code or tests named next to it. Anything shown to a buyer must fit inside this list. Last checked: 2 Dec 2026, at the commit this file was added in.
+
+In short: ArchMind makes first-draft, concept-level house layouts with basic rule checks and an indicative, partial cost. It is not a substitute for an architect, an engineer or a local authority.
+
+## 1. What a design is
+
+| Limit | Evidence |
+|---|---|
+| Concept level only. No structural, plumbing, electrical or other services design. Not for construction. | The report page says so (`apps/web/src/app/options/[id]/report/page.tsx`). The IFC holds only site, building, storey, wall, slab, space, door, window, stair and opening objects (`apps/api/archmind/design/ifc.py`). No beams, columns, foundations, roof or services. |
+| The terrace wall (the wall of the ground floor roof beside a smaller upper floor) probably needs a beam. No beam is modelled or priced. | Terrace is only a strip of slab (`layout.py`, `_terrace`). No beam exists in the design code. Whether one is needed is for a structural engineer. |
+| A pass means only that a provisional rule was met. It is not a statement about the law, and no authority has reviewed a design. Results are pass, fail or unknown. | `apps/api/archmind/design/checks.py`. |
+| One plot shape: a regular rectangle. No corner, irregular or sloping plots. No north or sun orientation. The front always faces the road. | `brief.py` takes width and depth only. |
+| One or two floors. No basement, stilt, lift or roof room. | `floors: Literal[1, 2]` in `brief.py`. |
+| Five room types only: living, dining, kitchen, bedroom, bathroom. At most 10 room lines and 6 of one type. No study, pooja room, utility room, store or garage. | `RoomType` and `RoomRequest` in `brief.py`. |
+| Fixed building choices for every market: 3.0 m storey, 230 mm outer wall, 115 mm partition, 150 mm slab, stairs as two equal flights with a landing. | `geometry.py`, `stairs.py`. |
+| The generator can return fewer than three options, or none. When none pass, the API answers with an error asking for a larger plot or fewer rooms. | `generate()` in `layout.py`; `routers/projects.py`. |
+| Input is a typed form. No PDF, DXF, DWG or customer IFC import. No edit by prompt. | ADR-021. |
+
+## 2. Plot sizes and rooms
+
+| Limit | Evidence |
+|---|---|
+| Supported plots are about 30x40, 30x50 and 40x60 ft, with 1 to 3 bedrooms. | A named test runs every 1, 2 and 3 bedroom home, with and without a dining room, on 30x40 ft (`test_every_30x40_home_gets_three_options_that_pass`). 30x40 and 40x60 ft are also tested for zero failed or unknown checks (`test_common_plots_yield_options_with_no_failed_or_unknown_rules`). The 30x50 ft size is a stated support range with no test of its own in `apps/api/tests/test_bengaluru.py` or `test_design.py`. |
+| A 20x30 ft plot mostly gives no options. | The only 20x30 ft test uses one bedroom and checks wall faces, not option count (`test_outer_wall_faces_stay_inside_the_setbacks`). There is no test that a 20x30 ft brief succeeds. |
+| A brief is rejected if the rooms need more area than the plot allows (a 75 percent room-to-floor ratio is assumed). | `brief.py`; `test_brief_rejects_impossible_plot`. |
+| The Bengaluru setback rules cover plots up to 4,000 sq m, in four size bands. A plot above 4,000 sq m has no setback rule, so those checks show unknown. | `rulepacks/bengaluru-residential-v0.json`; `test_far_stops_at_360_and_nothing_is_verified_yet`. |
+
+## 3. Rules
+
+| Limit | Evidence |
+|---|---|
+| Every rule is provisional. No Bengaluru rule is marked verified. No local architect has checked the pack. | `test_far_stops_at_360_and_nothing_is_verified_yet`; `status_note` in the pack; shown in the app on every project, option and report page. |
+| Bengaluru is a working default, not a confirmed market (ARCH-140). The other pack, generic-metric-v0, uses placeholder numbers that are not from any bylaw. | ADR-020; `generic-metric-v0.json`. |
+| Car parking is not planned or checked (ARCH-173). | No parking rule, room type or check exists in the code. The pack note lists parking as not covered. |
+| The floor-area-ratio value is not confirmed. The pack uses 1.75 up to 360 sq m of plot and notes that changes between 2007 and 2025 still need checking. Above 360 sq m the check shows unknown. | `far.max` in the pack; `test_far_stops_at_360_and_nothing_is_verified_yet`. |
+| Several sizes are ArchMind defaults, not bylaws: bedroom, living room and corridor sizes, bathroom area, and dining room size on plots above 120 sq m. | Rules with status `internal` in the pack. |
+| Room, stair and window rules come from a 2003 bye-law copy. Later changes are not checked. | `status_note` in the pack. |
+| Not covered by the Bengaluru pack: corner plots or plots with roads on two sides, irregular plots, fixed building lines, drain and lake buffers, narrow access (under 3.5 m), ventilation shafts, the 7.5 m limit on distance from a window, and other zones. Stair headroom is not checked. | `status_note` in the pack. |
+| Coverage is not limited in the Bengaluru pack (value 1.0): zone coverage limits were not considered. | `coverage.max` in the pack. |
+| Height is the number of floors times 3.0 m. Plinth, parapet and stilt are not modelled. | `checks.py`, comment at `height.max`. |
+| A missing or disputed rule shows "unknown", never "pass". | `test_unknown_rule_is_unknown_not_pass`; `test_stairs_without_step_rules_are_unknown_not_pass`; `test_window_area_check_fails_when_too_small_and_is_unknown_without_a_rule`. |
+| Some checks are our own geometry checks (rooms inside the footprint, no overlap, stairs reachable, each room has a window). They are not bylaws. | `_internal()` in `checks.py`. |
+
+## 4. Quantities and cost
+
+| Limit | Evidence |
+|---|---|
+| Cost uses sample rates. They are placeholders, not market data, and not from a supplier. | Header line of each file in `apps/api/archmind/design/rates/`; the estimate warns "rates are sample". |
+| The estimate is partial and indicative. It is never a quote. | `Estimate.label` is "Indicative estimate - not a quotation" (`estimate.py`). |
+| It prices only masonry, slab, flooring, plaster, doors and windows. It leaves out foundations and site work, plumbing, electrical and other services, finishes beyond flooring and plaster, taxes, fees and contractor margin. | `Estimate.exclusions` and the rate file item list. |
+| Quantities use wall centrelines and gross wall areas. Openings are not deducted, so masonry and plaster are on the high side. | Docstring of `quantities.py`; method column of each line. |
+| The slab is counted over every floor, including under a terrace. No beam, column, parapet or waterproofing is counted. | `quantities.py`. |
+| The older sample table (v0) prices windows each, whatever their size, and the estimate warns that the total may be too low. | `estimate.py`; ARCH-174. |
+| Own rates can be uploaded. They must price exactly the same items and units. Their accuracy is the uploader's. | `parse_rates` in `estimate.py`. |
+| Actual-cost capture is opt-in and only measures the gap to the estimate. No claim about accuracy is made. | `routers/costs.py`; `test_actual_cost_needs_opt_in_and_reports_estimate_error`. |
+| The interior studio is a concept visual, with its own indicative estimate from a sample catalogue (placeholder prices, not supplier quotes). It is not added to the building estimate. | `catalog.json` source line; `interior.py`; `Room3D.tsx` text. |
+
+## 5. Other
+
+| Limit | Evidence |
+|---|---|
+| Layout quality has not been judged by an independent architect. The layout rating feature exists but real ratings are not in the repo. | `routers/ratings.py`; Execution Roadmap notes ARCH-155 needs the owner. |
+| Tests are synthetic briefs only. No real customer or partner drawing is used. | `apps/api/tests/`. |
+| This repository is public. Source is visible and all rights are reserved. | `LICENSE`, `README.md`. |
