@@ -28,7 +28,7 @@ Create the first organisation and admin. The password is prompted and needs at l
 make admin ORG="My Org" EMAIL=owner@example.com NAME="Owner"
 ```
 
-The e-mail must use a real domain. Login rejects reserved domains such as `.local` (see Common failures). There is no demo data loader and no seed script: you get an empty database plus one admin. A sample rate table is added by a migration (`b1d7a4c09e35`); sample prices are placeholders.
+The e-mail must use a real domain. Login rejects reserved domains such as `.local` (see Common failures). There is no demo data loader and no seed script: you get an empty database plus one admin. Cost rates in the code are sample placeholders, not real prices.
 
 ## Make targets
 
@@ -105,7 +105,7 @@ docker compose -f infra/docker-compose.yml down -v
 - **Tests fail to connect to Postgres.** Postgres is not running. Start it as shown under Tests. Port 55432 on the host is used on purpose so it does not clash with a local Postgres on 5432.
 - **`make smoke` fails on the web check.** It looks for the text `API ok` on the home page. The web container must be up and must have been built with the right `API_URL` (build argument, read at build time).
 - **Web cannot reach the API after changing `API_URL`.** It is baked into the build (`apps/web/next.config.ts`). Rebuild the web image.
-- **`make admin` says the user exists.** E-mails are unique. Pick another or use the app's user management (admin role).
+- **`make admin` says the user exists.** E-mails are unique. Pick another or add the user as an admin through `POST /api/v1/users`.
 - **Two Alembic heads.** See Add a migration.
 - **Playwright cannot download Chromium.** `make e2e` runs `npx playwright install chromium`; it needs network access.
 
