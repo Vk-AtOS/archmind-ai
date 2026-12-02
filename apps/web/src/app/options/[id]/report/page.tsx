@@ -25,8 +25,6 @@ export default function Report() {
   if (!opt) return <p className="p-8 text-sm text-stone-500">Loading…</p>;
 
   const est = opt.estimate;
-  const fails = opt.checks.filter((c) => c.result === "fail").length;
-  const unknowns = opt.checks.filter((c) => c.result === "unknown").length;
   const title = opt.label.replace("option-", "Option ");
 
   // The audit trail gets a hash of the report text, never the text itself (ARCH-90).
@@ -56,7 +54,7 @@ export default function Report() {
       <header className="mb-6 border-b border-stone-300 pb-3">
         <h1 className="text-2xl font-semibold">ArchMind design report · {title}</h1>
         <p className="text-stone-600">
-          Generated {new Date().toLocaleString()} · rule pack {opt.layout.rule_pack} (provisional) · generator{" "}
+          Generated {new Date().toLocaleString()} · rule pack {opt.layout.rule_pack} ({opt.rule_pack_status}) · generator{" "}
           {opt.layout.generator_version} · rates {est.rate_label} · quantities v{opt.quantities.version}
         </p>
         <p className="mt-1 font-medium text-red-700">
@@ -67,8 +65,7 @@ export default function Report() {
       <section className="mb-6">
         <h2 className="mb-1 text-lg font-medium">Summary</h2>
         <p>
-          {fails ? `${fails} failed checks` : "All hard-rule checks pass"}
-          {unknowns ? `, ${unknowns} unknown` : ""}. Indicative cost {money(est.total, est.currency)} ({est.label}).
+          {opt.summary_text}. Indicative cost {money(est.total, est.currency)} ({est.label}).
         </p>
       </section>
 

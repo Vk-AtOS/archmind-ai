@@ -165,3 +165,13 @@ def test_exported_feedback_csv_is_formula_safe(client: TestClient) -> None:
     assert r.headers["content-type"].startswith("text/csv")
     rows = list(csv.reader(io.StringIO(r.text)))
     assert rows[0][-1] == "comment" and rows[1][-1].startswith("'=HYPERLINK")
+
+
+def test_feedback_times_carry_an_explicit_utc_marker(client: TestClient) -> None:
+    """ARCH-194: a naive timestamp is read as local time by browsers and spreadsheets, so the API says UTC."""
+    a, pid, _ = setup_org(client)
+    assert a.post("/api/v1/pilot/feedback", json={**GOOD, "project_id": pid}).status_code == 201
+    stamp = a.get("/api/v1/pilot/feedback").json()[0]["at"]
+    assert stamp.endswith("+00:00") or stamp.endswith("Z")
+    row = list(csv.reader(io.StringIO(a.get("/api/v1/pilot/feedback.csv").text)))[1]
+    assert row[0] == stamp
