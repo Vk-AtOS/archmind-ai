@@ -87,6 +87,7 @@ jobs:
     # Build the shipped images and scan them; fails on fixable high/critical vulnerabilities.
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix: {image: [api, web]}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
