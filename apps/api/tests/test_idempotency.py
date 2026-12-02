@@ -3,10 +3,11 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from archmind import obs
 from archmind.db import session_factory
-from archmind.models import Brief, Project
+from archmind.models import Brief, IdempotencyKey, Project
 from archmind.retry import RetryableError, RetryPolicy, run_with_retry
 from tests.test_api import BRIEF, org_admin
 
@@ -89,6 +90,24 @@ def test_bad_key_is_rejected(client: TestClient) -> None:
     a, _ = org_admin(client)
     assert a.post("/api/v1/projects", json={"name": "P"}, headers={H: "has space"}).status_code == 422
     assert a.post("/api/v1/projects", json={"name": "P"}, headers={H: "x" * 201}).status_code == 422
+
+
+def test_keys_are_not_in_the_audit_trail_and_the_table_enforces_uniqueness(client: TestClient) -> None:
+    a, _ = org_admin(client)
+    k = "audit-" + uuid.uuid4().hex
+    pid = a.post("/api/v1/projects", json={"name": "P"}, headers={H: k}).json()["id"]
+    a.post("/api/v1/projects", json={"name": "P"}, headers={H: k})  # replay
+    events = a.get("/api/v1/audit").json()
+    assert not [e for e in events if "idempotency" in e["action"] or e["target"] == k]
+    assert [e["action"] for e in events].count("project.create") == 1  # the replay audited nothing
+    with session_factory()() as db:
+        row = db.scalar(select(IdempotencyKey).where(IdempotencyKey.key == k))
+        assert row is not None and row.status_code == 201 and row.response["id"] == pid
+        db.add(
+            IdempotencyKey(org_id=row.org_id, key=k, request_fingerprint="x", response={}, status_code=201)
+        )
+        with pytest.raises(IntegrityError):
+            db.commit()
 
 
 # --- retry -----------------------------------------------------------------------------------------

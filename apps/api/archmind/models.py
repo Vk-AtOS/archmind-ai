@@ -202,6 +202,22 @@ class UsageEvent(Base):
     at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class IdempotencyKey(Base):
+    """Result of a non-repeatable write, kept so a retry with the same Idempotency-Key gets the first
+    response (ARCH-32). Scoped per organisation. The fingerprint is a hash of the request, so a key reused
+    for a different request is detected."""
+
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (UniqueConstraint("org_id", "key"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_id)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    key: Mapped[str] = mapped_column(String(200))
+    request_fingerprint: Mapped[str] = mapped_column(String(64))
+    response: Mapped[dict[str, Any]] = mapped_column(JSON)
+    status_code: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
 class OptionInterior(Base):
     """Saved interior design of an option (ARCH-156): finishes and placed items, one per option.
     revision guards against two people overwriting each other's edits."""
