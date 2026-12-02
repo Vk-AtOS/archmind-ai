@@ -43,7 +43,9 @@ def test_verified_pack_is_the_only_way_to_get_the_success_summary() -> None:
 
 def test_api_and_export_carry_the_provisional_summary(client: TestClient) -> None:
     a, _ = org_admin(client)
-    pr = a.post("/api/v1/projects", json={"name": "P", "rule_pack": load_pack("bengaluru-residential-v0").id}).json()
+    pr = a.post(
+        "/api/v1/projects", json={"name": "P", "rule_pack": load_pack("bengaluru-residential-v0").id}
+    ).json()
     assert pr["rule_pack_status"] == "provisional"
     brief = {**BRIEF, "plot_width_m": 12, "plot_depth_m": 20}
     r = a.post(f"/api/v1/projects/{pr['id']}/briefs", json=brief)
