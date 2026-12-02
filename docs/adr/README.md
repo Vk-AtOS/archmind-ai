@@ -28,6 +28,7 @@ Status is the status in Confluence. "In this repo" says whether the code matches
 | 008 to 014 | Numbers, hardware, licences, toolchain, visibility, fixtures, detail library | Accepted (Confluence) | See the Confluence page. ADR-012 says the repo is private; it is public now. |
 | 015 | Revit connector | Accepted (Confluence), mirrored: [015](015-revit-connector-gated.md) | Not built. |
 | 016 to 018 | Detail representation, PDF-only projects, PDF extraction scope | Accepted (Confluence) | Not built. ADR-017 mirrored: [017](017-pdf-only-projects.md). |
+| 019 | First customer workflow (ARCH-13): [019](019-first-customer-workflow.md) | Accepted | Built: plot and brief in; layout options, rule checks and an indicative estimate out. |
 
 ## Topics with no ADR yet
 
