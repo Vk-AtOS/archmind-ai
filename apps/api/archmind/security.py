@@ -47,6 +47,7 @@ DUMMY_HASH = _ph.hash("timing-equaliser-not-a-real-password")
 CAN = {
     "manage_users": {"admin"},
     "manage_rates": {"admin"},
+    "view_pilot": {"admin"},
     "create_project": {"admin", "project_manager"},
     "create_brief": {"admin", "project_manager", "contributor"},
     "rate_layout": {"admin", "project_manager", "reviewer"},

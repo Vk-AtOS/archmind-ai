@@ -18,6 +18,7 @@ from archmind.design.quantities import Quantities, compute
 from archmind.design.rules import list_packs, load_pack
 from archmind.design.units import Unit
 from archmind.design.walls import Opening, Wall, openings, walls
+from archmind.events import record
 from archmind.models import Brief, DesignOption, Project
 from archmind.rates import find_table, option_rates, project_rates
 from archmind.security import Principal, audit, current
@@ -72,6 +73,7 @@ class BriefOut(BaseModel):
 
 class OptionDetail(BaseModel):
     id: uuid.UUID
+    project_id: uuid.UUID
     label: str
     layout: LayoutOption
     walls: list[Wall]  # the same ones the plan and the IFC model use
@@ -223,6 +225,8 @@ def create_brief(
         rows.append((o, lo))
     db.flush()
     audit(db, "brief.create", p.org_id, p.user.id, str(b.id), options=len(rows))
+    record(db, p, "brief_created", pr.id)
+    record(db, p, "options_generated", pr.id)
     db.commit()
     rates = project_rates(db, pr)
     return BriefOut(
@@ -255,9 +259,14 @@ def get_option(
     option_id: uuid.UUID, p: Principal = Depends(current), db: Session = Depends(get_db)
 ) -> OptionDetail:
     o, layout, brief = _option(db, p, option_id)
+    b = db.get(Brief, o.brief_id)
+    assert b is not None
+    record(db, p, "option_opened", b.project_id)
+    db.commit()
     q = compute(layout)
     return OptionDetail(
         id=o.id,
+        project_id=b.project_id,
         label=o.label,
         layout=layout,
         walls=[w for f in layout.floors for w in walls(f)],
