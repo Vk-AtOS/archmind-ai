@@ -39,7 +39,7 @@ packages = ["archmind"]
 
 [[tool.mypy.overrides]]
 # IfcOpenShell ships without full type hints.
-module = ["archmind.design.ifc", "archmind.routers.projects", "tests.*"]
+module = ["archmind.design.ifc", "archmind.routers.projects", "archmind.exports.archive", "tests.*"]
 disallow_untyped_calls = false
 
 [tool.pytest.ini_options]

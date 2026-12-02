@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +17,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # /metrics is disabled (404) until a token is set; scrapers send `Authorization: Bearer <token>`.
     metrics_token: str = ""
+    # Days after a project's last activity before `python -m archmind.cli retention` lists it for
+    # removal. 0 keeps everything (the default). See docs/data-export.md.
+    retention_days: int = Field(default=0, ge=0)
 
 
 settings = Settings()

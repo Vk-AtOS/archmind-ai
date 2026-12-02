@@ -1,7 +1,10 @@
-"""Bootstrap commands. Usage: python -m archmind.cli create-admin ORG EMAIL NAME
-(password read from ARCHMIND_ADMIN_PASSWORD or prompted; never passed on the command line),
-or: python -m archmind.cli demo-seed | demo-reset [ORG_ID]
-(demo passwords from ARCHMIND_DEMO_PASSWORD, else generated and printed once)."""
+"""Operator commands.
+python -m archmind.cli create-admin ORG EMAIL NAME
+    (password read from ARCHMIND_ADMIN_PASSWORD or prompted; never passed on the command line)
+python -m archmind.cli demo-seed | demo-reset [ORG_ID]
+    (demo passwords from ARCHMIND_DEMO_PASSWORD, else generated and printed once)
+python -m archmind.cli retention [--delete]
+    lists projects past ARCHMIND_RETENTION_DAYS; removes them only with --delete (ARCH-94)."""
 
 import getpass
 import os
@@ -11,9 +14,11 @@ import uuid
 from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import select
 
+from archmind.config import settings
 from archmind.db import session_factory
 from archmind.demo import DemoError, reset, resolve_password, seed
 from archmind.models import Membership, Organization, User
+from archmind.retention import delete_project, due_projects, footprint
 from archmind.security import audit, hash_password
 
 
@@ -66,12 +71,39 @@ def demo(command: str, org_arg: str | None) -> None:
         sys.exit(f"refused: {e}")
 
 
+def retention(delete: bool = False, days: int | None = None) -> int:
+    """Print the projects past the retention period (ids and counts only, no names). Dry run unless
+    delete is True. Returns how many projects were listed."""
+    days = settings.retention_days if days is None else days
+    if days <= 0:
+        print("retention is off (ARCHMIND_RETENTION_DAYS=0): nothing is due")
+        return 0
+    with session_factory()() as db:
+        due = due_projects(db, days)
+        for pr, last in due:
+            fp = footprint(db, pr.id)
+            line = f"project {pr.id} org {pr.org_id} last activity {last:%Y-%m-%d} {fp.as_meta()}"
+            if delete:
+                delete_project(db, pr, None, reason="retention")
+                db.commit()
+                print("deleted", line)
+            else:
+                print("would delete", line)
+        print(
+            f"{len(due)} project(s) {'deleted' if delete else 'due; dry run, nothing removed (use --delete)'}"
+        )
+    return len(due)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) == 5 and sys.argv[1] == "create-admin":
-        create_admin(*sys.argv[2:])
-    elif sys.argv[1:2] == ["demo-seed"] and len(sys.argv) == 2:
+    args = sys.argv[1:]
+    if len(args) == 4 and args[0] == "create-admin":
+        create_admin(*args[1:])
+    elif args == ["demo-seed"]:
         demo("demo-seed", None)
-    elif sys.argv[1:2] == ["demo-reset"] and len(sys.argv) <= 3:
-        demo("demo-reset", sys.argv[2] if len(sys.argv) == 3 else None)
+    elif args[:1] == ["demo-reset"] and len(args) <= 2:
+        demo("demo-reset", args[1] if len(args) == 2 else None)
+    elif args[:1] == ["retention"] and set(args[1:]) <= {"--delete"}:
+        retention(delete="--delete" in args)
     else:
         sys.exit(__doc__)

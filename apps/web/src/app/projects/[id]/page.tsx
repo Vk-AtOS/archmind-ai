@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import DemoGuide from "@/components/DemoGuide";
@@ -9,7 +9,7 @@ import FeedbackButton from "@/components/FeedbackButton";
 import { RatePicker } from "@/components/RateTables";
 import Shell from "@/components/Shell";
 import { api, errorText } from "@/lib/api";
-import { type BriefOut, money, type Project } from "@/lib/types";
+import { type BriefOut, type Me, money, type Project } from "@/lib/types";
 import { areaU, fromUnit, lenU, toUnit, useUnit } from "@/lib/units";
 
 const num = (f: FormData, k: string) => Number(f.get(k));
@@ -20,8 +20,29 @@ export default function ProjectPage() {
   const [briefs, setBriefs] = useState<BriefOut[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [me, setMe] = useState<Me | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [typed, setTyped] = useState("");
+  const router = useRouter();
   const unit = useUnit();
   const metres = (f: FormData, k: string) => Math.round(fromUnit(num(f, k), unit) * 1000) / 1000;
+
+  useEffect(() => {
+    api<Me>("/me").then(setMe, () => undefined);
+  }, []);
+
+  // Deleting needs the project's name typed in (ARCH-94); the server checks it again.
+  async function deleteProject() {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/projects/${id}`, { method: "DELETE", body: { confirm: typed } });
+      router.push("/projects");
+    } catch (err) {
+      setError(errorText(err));
+      setBusy(false);
+    }
+  }
 
   const rateTable = project?.rate_table;
   useEffect(() => {
@@ -94,6 +115,34 @@ export default function ProjectPage() {
       <DemoGuide page="project" />
 
       {project && <RatePicker project={project} onChange={setProject} />}
+
+      <div className="mb-6 flex flex-wrap items-center gap-2" data-testid="project-data">
+        <a className="btn-secondary" href={`/api/v1/projects/${id}/export.json`}>
+          Export JSON
+        </a>
+        {me?.role === "admin" && (
+          <>
+            <a className="btn-secondary" href={`/api/v1/projects/${id}/archive.zip`}>
+              Download all data (zip)
+            </a>
+            <button className="btn-secondary text-red-700" onClick={() => setConfirming((c) => !c)}>
+              Delete project…
+            </button>
+          </>
+        )}
+      </div>
+      {confirming && project && (
+        <div className="card mb-6 border-red-300" role="alertdialog" aria-label="Delete project">
+          <p className="text-sm">
+            This permanently deletes the project, its briefs, options, ratings, costs and interiors. It cannot be undone.
+            Download the archive first if you need a copy. Type the project name <strong>{project.name}</strong> to confirm.
+          </p>
+          <input className="input mt-2" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Project name" />
+          <button className="btn mt-2" disabled={busy || typed !== project.name} onClick={deleteProject}>
+            Delete permanently
+          </button>
+        </div>
+      )}
 
       <form onSubmit={generate} className="card mb-8">
         <h2 className="mb-3 font-medium">New brief</h2>
