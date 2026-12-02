@@ -4,7 +4,9 @@ python -m archmind.cli create-admin ORG EMAIL NAME
 python -m archmind.cli demo-seed | demo-reset [ORG_ID]
     (demo passwords from ARCHMIND_DEMO_PASSWORD, else generated and printed once)
 python -m archmind.cli retention [--delete]
-    lists projects past ARCHMIND_RETENTION_DAYS; removes them only with --delete (ARCH-94)."""
+    lists projects past ARCHMIND_RETENTION_DAYS; removes them only with --delete (ARCH-94).
+python -m archmind.cli purge-idempotency
+    removes every expired Idempotency-Key row, all organisations (ARCH-195)."""
 
 import getpass
 import os
@@ -17,6 +19,7 @@ from sqlalchemy import select
 from archmind.config import settings
 from archmind.db import session_factory
 from archmind.demo import DemoError, reset, resolve_password, seed
+from archmind.idempotency import purge_expired
 from archmind.models import Membership, Organization, User
 from archmind.retention import delete_project, due_projects, footprint
 from archmind.security import audit, hash_password
@@ -95,6 +98,15 @@ def retention(delete: bool = False, days: int | None = None) -> int:
     return len(due)
 
 
+def purge_idempotency() -> int:
+    """Delete all expired stored idempotent responses. Returns how many were removed."""
+    with session_factory()() as db:
+        n = purge_expired(db)
+        db.commit()
+    print(f"{n} expired idempotency key(s) removed")
+    return n
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if len(args) == 4 and args[0] == "create-admin":
@@ -105,5 +117,7 @@ if __name__ == "__main__":
         demo("demo-reset", args[1] if len(args) == 2 else None)
     elif args[:1] == ["retention"] and set(args[1:]) <= {"--delete"}:
         retention(delete="--delete" in args)
+    elif args == ["purge-idempotency"]:
+        purge_idempotency()
     else:
         sys.exit(__doc__)
