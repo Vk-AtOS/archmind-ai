@@ -19,4 +19,4 @@ Specs and decisions: Confluence space ARCHMIND (start with "Strategy v2: Analyze
 | `make test` | API tests (needs `make up` for Postgres) |
 | `make admin ORG=... EMAIL=... NAME=...` | create the first organisation and admin (prompts for the password) |
 
-Web: http://localhost:3000 · API: http://localhost:8000/api/v1/health
+Web: http://localhost:3000 · API liveness: http://localhost:8000/api/v1/health (process is up) · readiness: http://localhost:8000/api/v1/ready (runs a database query, 503 if it fails; Compose uses this one)
