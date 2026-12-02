@@ -17,7 +17,7 @@ Tool versions are pinned in the `Makefile` and `ci.yml`. SBOM scope is productio
 
 ## Refreshing pinned base images
 
-Digests do not move on their own. To refresh: look up the current digest of the tag (for example `docker buildx imagetools inspect python:3.12-slim`), replace the `@sha256:` value everywhere that image appears (Dockerfiles, `infra/docker-compose.yml`, `ci.yml`), and let CI scan it. Dependabot proposes the same change weekly. A pinned digest can lag OS security fixes between refreshes, so the API Dockerfile runs `apt-get upgrade` and the web runtime stage runs `apk upgrade` at build time. Fixes still land only after the image scan passes; a fix that is neither in the base nor in the package repository is a finding to record, not to ignore.
+Digests do not move on their own. To refresh: look up the current digest of the tag (for example `docker buildx imagetools inspect python:3.12-slim`), replace the `@sha256:` value everywhere that image appears (Dockerfiles, `infra/docker-compose.yml`, `ci.yml`), and let CI scan it. Dependabot proposes the same change weekly. A pinned digest can lag OS security fixes between refreshes, so the API Dockerfile runs `apt-get upgrade` and the web runtime stage runs `apk upgrade` at build time and removes npm and corepack (not needed to run `node server.js`, and their bundled packages are a recurring source of advisories). The postcss that Next bundles is overridden to a patched version in `apps/web/package.json` (`overrides`); remove the override when Next itself ships a patched postcss. Fixes still land only after the image scan passes; a fix that is neither in the base nor in the package repository is a finding to record, not to ignore.
 
 ## Reading the results
 
@@ -47,7 +47,6 @@ These pass today only through a time-limited exception (expires 2027-03-31) and 
 
 | Advisory | Where | Disposition |
 |---|---|---|
-| GHSA-6g55-p6wh-862q, GHSA-r28c-9q8g-f849 | postcss bundled in next 15.5.29 | Fix needs Next 16 (breaking). Needs attacker-controlled CSS at build time. Allow-listed to 2027-03-31; plan the Next upgrade. |
 | GHSA-7mvr-c777-76hp | playwright (test tool) | Not shipped. Upgrade is blocked by the Chromium pin in `ci.yml`. Allow-listed to 2027-03-31. |
 
 ## Not covered yet (ARCH-120 scope not delivered)
