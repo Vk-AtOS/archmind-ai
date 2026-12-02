@@ -63,7 +63,7 @@ make logs                                              # all services, follow
 docker compose -f infra/docker-compose.yml logs --tail 200 api
 ```
 
-The api writes uvicorn's default access and error logs to stdout. There is no structured logging and no request or correlation ID today. Passwords are not logged by the login route. The security log lives in the database: admins can read the audit log with `GET /api/v1/audit` (last 200 events: logins, failed logins, user creation, rate table changes; it records no prices or passwords).
+The api writes uvicorn's default access and error logs to stdout. There is no structured logging and no request or correlation ID today. Passwords are not logged by the login route. The security log lives in the database: admins can read the audit log with `GET /api/v1/audit` (last 200 events of the admin's organisation: logins, user creation, rate table changes; no prices or passwords). Failed logins are stored with no organisation, so this endpoint does not show them; read the `audit_events` table.
 
 ## Create an admin
 

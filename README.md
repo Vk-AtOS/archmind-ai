@@ -20,3 +20,6 @@ Specs and decisions: Confluence space ARCHMIND (start with "Strategy v2: Analyze
 | `make admin ORG=... EMAIL=... NAME=...` | create the first organisation and admin (prompts for the password) |
 
 Web: http://localhost:3000 · API: http://localhost:8000/api/v1/health
+
+## Docs
+- [Developer setup](docs/development.md) · [Operations](docs/operations.md) · [Backup and restore](docs/backup-restore.md) · [Decision records](docs/adr/README.md)
