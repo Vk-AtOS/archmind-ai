@@ -6,8 +6,13 @@ Specs and decisions: Confluence space ARCHMIND (start with "Strategy v2: Analyze
 ## Layout
 - `apps/api` FastAPI (Python 3.12, uv)
 - `apps/web` Next.js (Node 20)
-- `infra/docker-compose.yml` local stack: postgres, redis, api, web
+- `infra/docker-compose.yml` local stack: postgres, api, web
 - `docs/adr` decision records (canonical copy in Confluence)
+
+## Configuration
+Copy `.env.example` to `.env` (git-ignored). Docker Compose and the API read `.env`; `.env.example` is only the template, and with no `.env` the dev defaults apply.
+- `ARCHMIND_ENV`: anything other than `dev` marks the session cookie Secure, which browsers only keep over HTTPS. In that case `ARCHMIND_PUBLIC_URL` must be an `https://` address or the API refuses to start (otherwise login would silently do nothing).
+- `ARCHMIND_LLM_PROVIDER`: reserved, nothing reads it yet (ADR-006). Redis and S3 settings were removed until code needs them.
 
 ## Commands
 | Command | What it does |

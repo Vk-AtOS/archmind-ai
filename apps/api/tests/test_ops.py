@@ -1,13 +1,16 @@
 """Audit visibility of failed logins (ARCH-188), readiness (ARCH-189), configuration traps (ARCH-190)."""
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from test_api import org_admin
 
+from archmind.config import Settings
 from archmind.db import get_db
 
 
@@ -52,3 +55,18 @@ def test_readiness_is_503_when_the_database_is_unreachable(database_down: TestCl
     assert database_down.get("/api/v1/ready").status_code == 503
     # Liveness must not depend on the database.
     assert database_down.get("/api/v1/health").status_code == 200
+
+
+def test_non_dev_environment_refuses_a_plain_http_public_url() -> None:
+    # Outside dev the session cookie is Secure; over http the browser drops it and login looks broken.
+    with pytest.raises(ValidationError, match="ARCHMIND_PUBLIC_URL"):
+        Settings(_env_file=None, env="prod", public_url="http://demo.example.com")
+    with pytest.raises(ValidationError, match="ARCHMIND_PUBLIC_URL"):
+        Settings(_env_file=None, env="prod")  # default public URL is the http dev one
+    assert Settings(_env_file=None, env="prod", public_url="https://demo.example.com").env == "prod"
+    assert Settings(_env_file=None, env="dev", public_url="http://localhost:3000").env == "dev"
+
+
+def test_compose_reads_dotenv_not_the_template() -> None:
+    compose = (Path(__file__).parents[3] / "infra" / "docker-compose.yml").read_text()
+    assert "../.env.example" not in compose and "../.env" in compose
