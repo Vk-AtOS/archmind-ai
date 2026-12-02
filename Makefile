@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/docker-compose.yml
 
-.PHONY: setup up down logs test lint smoke admin e2e sbom audit licences supply-chain-test
+.PHONY: setup up down logs test lint smoke admin demo-seed demo-reset e2e sbom audit licences supply-chain-test
 
 setup:
 	cd apps/api && uv sync
@@ -28,6 +28,13 @@ smoke:
 
 admin:
 	$(COMPOSE) exec api uv run --no-dev python -m archmind.cli create-admin "$(ORG)" "$(EMAIL)" "$(NAME)"
+
+# Pilot demo organisation (sample data). Set ARCHMIND_DEMO_PASSWORD (12+ chars) or let it generate and print passwords once.
+demo-seed:
+	$(COMPOSE) exec -e ARCHMIND_DEMO_PASSWORD api uv run --no-dev python -m archmind.cli demo-seed
+
+demo-reset:
+	$(COMPOSE) exec -e ARCHMIND_DEMO_PASSWORD api uv run --no-dev python -m archmind.cli demo-reset
 
 e2e:
 	./scripts/e2e.sh
