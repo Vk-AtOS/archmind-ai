@@ -29,6 +29,8 @@ Status is the status in Confluence. "In this repo" says whether the code matches
 | 015 | Revit connector | Accepted (Confluence), mirrored: [015](015-revit-connector-gated.md) | Not built. |
 | 016 to 018 | Detail representation, PDF-only projects, PDF extraction scope | Accepted (Confluence) | Not built. ADR-017 mirrored: [017](017-pdf-only-projects.md). |
 | 019 | First customer workflow (ARCH-13): [019](019-first-customer-workflow.md) | Accepted | Built: plot and brief in; layout options, rule checks and an indicative estimate out. |
+| 020 | First asset archetype (ARCH-16): [020](020-first-asset-archetype.md) | Accepted; Bengaluru is a provisional default | Built: small independent house, ground or ground plus one, 1 to 3 bedrooms. |
+| 021 | First input format (ARCH-17): [021](021-first-input-format.md) | Accepted | Built: typed brief from a form; ArchMind generates its own IFC. Imports are not built. |
 
 ## Topics with no ADR yet
 
@@ -38,3 +40,5 @@ These were asked for in ARCH-25 and have no written decision in Confluence or he
 - Which authority's rules are the source for compliance checks. Rules in the code are provisional until an architect checks them.
 - Where deterministic code ends and a language model may suggest. ADR-006 covers the provider only.
 - Demo boundaries: what is fixture-backed or sample data. Sample rates in the code are placeholders.
+
+Related: [limitations](../limitations.md), [release checklist](../release-checklist.md).
