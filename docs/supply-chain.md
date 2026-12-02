@@ -24,6 +24,7 @@ Tool versions are pinned in the `Makefile` and `ci.yml`. SBOM scope is productio
 
 - Dependencies are exact in `apps/api/pyproject.toml` and `apps/web/package.json` (`.npmrc` has `save-exact`); lockfiles pin transitive ones with hashes/integrity. Change a version, then `uv lock` (API) or `npm install --package-lock-only` (web) and commit both files. CI runs `uv lock --check` and `npm ci`, so a manifest and lock that disagree fail.
 - Base images are pinned by digest in the Dockerfiles, `infra/docker-compose.yml` and the CI Postgres service. GitHub Actions are pinned by commit SHA. Dependabot (`.github/dependabot.yml`) opens one weekly PR per ecosystem; that is the update cadence.
+- Only SPDX ids (`license.id`) and SPDX expressions are evaluated as SPDX; a malformed expression, or an unlisted `WITH` exception (`allowed_exceptions`), is rejected. Free-text licence names are rejected unless listed in `allowed_names`.
 - To allow a new licence, add its SPDX id to `allowed` in `docs/supply-chain/licence-policy.json` in a reviewed PR. For a one-off, add an entry to `exceptions` (component glob, exact licence string, `reason`, `expires`). Do not set `status` to anything but `needs-human-decision` unless a person has recorded the decision here.
 
 ## Licences that need a human decision

@@ -19,55 +19,91 @@ import sys
 from pathlib import Path
 
 TOKEN = re.compile(r"\(|\)|[^\s()]+")
+OPERATORS = {"AND", "OR", "WITH"}
 
 
-def _parse(tokens: list[str], pos: int, allowed: set[str]) -> tuple[bool, int]:
-    """OR binds looser than AND; WITH exceptions are ignored (the base licence decides)."""
-    ok, pos = _parse_and(tokens, pos, allowed)
-    while pos < len(tokens) and tokens[pos].upper() == "OR":
-        rhs, pos = _parse_and(tokens, pos + 1, allowed)
-        ok = ok or rhs
-    return ok, pos
+class BadExpression(ValueError):
+    """Malformed SPDX expression: never allowed."""
 
 
-def _parse_and(tokens: list[str], pos: int, allowed: set[str]) -> tuple[bool, int]:
-    ok, pos = _atom(tokens, pos, allowed)
-    while pos < len(tokens) and tokens[pos].upper() == "AND":
-        rhs, pos = _atom(tokens, pos + 1, allowed)
-        ok = ok and rhs
-    return ok, pos
+class _Parser:
+    def __init__(self, tokens: list[str], allowed: set[str], exceptions: set[str]):
+        self.tokens, self.allowed, self.exceptions, self.pos = tokens, allowed, exceptions, 0
+
+    def peek(self) -> str | None:
+        return self.tokens[self.pos] if self.pos < len(self.tokens) else None
+
+    def take(self) -> str:
+        tok = self.peek()
+        if tok is None:
+            raise BadExpression("unexpected end of expression")
+        self.pos += 1
+        return tok
+
+    def expr(self) -> bool:  # OR binds looser than AND; no short-circuit so the whole text is parsed
+        ok = self.conj()
+        while (self.peek() or "").upper() == "OR":
+            self.pos += 1
+            ok = self.conj() or ok
+        return ok
+
+    def conj(self) -> bool:
+        ok = self.atom()
+        while (self.peek() or "").upper() == "AND":
+            self.pos += 1
+            ok = self.atom() and ok
+        return ok
+
+    def atom(self) -> bool:
+        tok = self.take()
+        if tok == "(":
+            ok = self.expr()
+            if self.take() != ")":
+                raise BadExpression("expected )")
+            return ok
+        if tok == ")" or tok.upper() in OPERATORS:
+            raise BadExpression(f"unexpected {tok!r}")
+        ok = tok.removesuffix("+").lower() in self.allowed
+        if (self.peek() or "").upper() == "WITH":
+            self.pos += 1
+            exc = self.take()
+            if exc in ("(", ")") or exc.upper() in OPERATORS:
+                raise BadExpression("WITH needs an exception id")
+            ok = ok and exc.lower() in self.exceptions
+        return ok
 
 
-def _atom(tokens: list[str], pos: int, allowed: set[str]) -> tuple[bool, int]:
-    if pos >= len(tokens):
-        return False, pos
-    if tokens[pos] == "(":
-        ok, pos = _parse(tokens, pos + 1, allowed)
-        return ok, pos + 1  # skip ")"
-    ok = tokens[pos].removesuffix("+").lower() in allowed
-    pos += 1
-    if pos + 1 < len(tokens) and tokens[pos].upper() == "WITH":
-        pos += 2
-    return ok, pos
+def expression_allowed(expression: str, allowed: set[str], exceptions: set[str] | frozenset[str] = frozenset()) -> bool:
+    """True only if the whole expression parses and every required licence and WITH exception is allowed."""
+    tokens = TOKEN.findall(expression)
+    if not tokens or "".join(tokens) != re.sub(r"\s+", "", expression):
+        return False
+    parser = _Parser(tokens, allowed, {e.lower() for e in exceptions})
+    try:
+        ok = parser.expr()
+    except BadExpression:
+        return False
+    return ok and parser.pos == len(tokens)
 
 
-def expression_allowed(expression: str, allowed: set[str]) -> bool:
-    return _parse(TOKEN.findall(expression), 0, allowed)[0]
-
-
-def component_licences(component: dict) -> list[str]:
-    """Licence strings of a component; free-text classifier names are dropped when an SPDX id exists."""
-    found: list[str] = []
+def component_licences(component: dict) -> list[tuple[str, bool]]:
+    """(licence string, is_spdx) per entry. Only license.id and expression are SPDX; license.name is free text."""
+    found: list[tuple[str, bool]] = []
     for entry in component.get("licenses") or []:
         lic = entry.get("license") or {}
-        found.append(lic.get("id") or lic.get("name") or entry.get("expression") or "")
-    found = [f for f in found if f]
-    spdx = [f for f in found if not f.startswith("License ::")]
-    return spdx or found or ["UNKNOWN"]
+        if lic.get("id"):
+            found.append((lic["id"], True))
+        elif entry.get("expression"):
+            found.append((entry["expression"], True))
+        elif lic.get("name"):
+            found.append((lic["name"], False))
+    return found or [("UNKNOWN", False)]
 
 
 def check(sbom: dict, policy: dict, today: dt.date) -> tuple[list[str], list[str], set[int]]:
     allowed = {a.lower() for a in policy["allowed"]}
+    allowed_exceptions = set(policy.get("allowed_exceptions", []))
+    allowed_names = set(policy.get("allowed_names", []))
     exceptions = policy.get("exceptions", [])
     failures: list[str] = []
     warnings: list[str] = []
@@ -79,8 +115,10 @@ def check(sbom: dict, policy: dict, today: dt.date) -> tuple[list[str], list[str
         name, version = comp.get("name", "?"), comp.get("version", "")
         if not version:
             failures.append(f"{name}: SBOM entry has no version")
-        for lic in component_licences(comp):
-            if lic != "UNKNOWN" and expression_allowed(lic, allowed):
+        for lic, is_spdx in component_licences(comp):
+            if lic != "UNKNOWN" and (
+                expression_allowed(lic, allowed, allowed_exceptions) if is_spdx else lic in allowed_names
+            ):
                 continue
             match = next(
                 (
