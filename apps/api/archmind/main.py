@@ -4,7 +4,7 @@ from fastapi.responses import PlainTextResponse
 from archmind import __version__
 from archmind.config import settings
 from archmind.obs import RequestContextMiddleware, configure_logging, metrics, metrics_authorised
-from archmind.routers import auth, costs, demo, interiors, pilot, projects, rates, ratings
+from archmind.routers import auth, costs, demo, exports, interiors, pilot, projects, rates, ratings
 
 configure_logging(settings.log_level)
 app = FastAPI(title="ArchMind API", version=__version__)
@@ -17,6 +17,7 @@ app.include_router(ratings.router)
 app.include_router(rates.router)
 app.include_router(interiors.router)
 app.include_router(pilot.router)
+app.include_router(exports.router)
 
 
 @app.get("/api/v1/health")
