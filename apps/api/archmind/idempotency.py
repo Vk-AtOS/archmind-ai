@@ -65,7 +65,7 @@ def purge_expired(db: Session, org_id: uuid.UUID | None = None) -> int:
     q = delete(IdempotencyKey).where(IdempotencyKey.created_at < _expired_before())
     if org_id is not None:
         q = q.where(IdempotencyKey.org_id == org_id)
-    return db.execute(q).rowcount
+    return len(db.scalars(q.returning(IdempotencyKey.id)).all())
 
 
 def begin(db: Session, org_id: uuid.UUID, key: str | None, request: str, body: object) -> Idempotent | None:
