@@ -18,5 +18,7 @@ Specs and decisions: Confluence space ARCHMIND (start with "Strategy v2: Analyze
 | `make lint` | ruff, mypy, eslint, tsc |
 | `make test` | API tests (needs `make up` for Postgres) |
 | `make admin ORG=... EMAIL=... NAME=...` | create the first organisation and admin (prompts for the password) |
+| `make demo-seed` | create the sample demo organisation (5 roles, 3 sample projects); passwords from `ARCHMIND_DEMO_PASSWORD` or generated and printed once. Safe to rerun |
+| `make demo-reset` | restore only that organisation to the seeded state; refuses any organisation the seed did not create |
 
 Web: http://localhost:3000 · API: http://localhost:8000/api/v1/health
