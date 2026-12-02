@@ -1,12 +1,13 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from archmind import idempotency
 from archmind.db import get_db
 from archmind.design.brief import DesignBrief
 from archmind.design.checks import CheckItem, run_checks
@@ -144,9 +145,17 @@ def list_projects(p: Principal = Depends(current), db: Session = Depends(get_db)
 
 @router.post("/projects", response_model=ProjectOut, status_code=201)
 def create_project(
-    body: ProjectIn, p: Principal = Depends(current), db: Session = Depends(get_db)
+    body: ProjectIn,
+    response: Response,
+    p: Principal = Depends(current),
+    db: Session = Depends(get_db),
+    idempotency_key: str | None = Header(default=None),
 ) -> ProjectOut:
     p.require("create_project")
+    idem = idempotency.begin(db, p.org_id, idempotency_key, "POST /projects", body.model_dump())
+    if idem and idem.first_response:
+        response.headers["Idempotent-Replayed"] = "true"
+        return ProjectOut.model_validate(idem.first_response)
     pr = Project(
         org_id=p.org_id,
         name=body.name,
@@ -157,8 +166,11 @@ def create_project(
     db.add(pr)
     db.flush()
     audit(db, "project.create", p.org_id, p.user.id, str(pr.id))
+    out = _out(pr)
+    if idem:
+        idem.save(db, p.user.id, out.model_dump(mode="json"))
     db.commit()
-    return _out(pr)
+    return out
 
 
 @router.get("/projects/{project_id}", response_model=ProjectOut)
@@ -194,11 +206,17 @@ def set_rate_table(
 def create_brief(
     project_id: uuid.UUID,
     body: dict[str, Any],
+    response: Response,
     p: Principal = Depends(current),
     db: Session = Depends(get_db),
+    idempotency_key: str | None = Header(default=None),
 ) -> BriefOut:
     p.require("create_brief")
     pr = _project(db, p, project_id)
+    idem = idempotency.begin(db, p.org_id, idempotency_key, f"POST /projects/{pr.id}/briefs", body)
+    if idem and idem.first_response:
+        response.headers["Idempotent-Replayed"] = "true"
+        return BriefOut.model_validate(idem.first_response)
     try:
         brief = DesignBrief.model_validate({**body, "rule_pack": pr.rule_pack})
     except ValidationError as e:
@@ -227,14 +245,17 @@ def create_brief(
     audit(db, "brief.create", p.org_id, p.user.id, str(b.id), options=len(rows))
     record(db, p, "brief_created", pr.id)
     record(db, p, "options_generated", pr.id)
-    db.commit()
     rates = project_rates(db, pr)
-    return BriefOut(
+    out = BriefOut(
         id=b.id,
         created_at=b.created_at.isoformat(),
         data=b.data,
         options=[_summary(o, lo, brief, rates) for o, lo in rows],
     )
+    if idem:
+        idem.save(db, p.user.id, out.model_dump(mode="json"))
+    db.commit()
+    return out
 
 
 @router.get("/projects/{project_id}/briefs", response_model=list[BriefOut])
