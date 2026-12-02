@@ -28,3 +28,6 @@ Copy `.env.example` to `.env` (git-ignored). Docker Compose and the API read `.e
 | `make demo-reset` | restore only that organisation to the seeded state; refuses any organisation the seed did not create |
 
 Web: http://localhost:3000 · API liveness: http://localhost:8000/api/v1/health (process is up) · readiness: http://localhost:8000/api/v1/ready (runs a database query, 503 if it fails; Compose uses this one)
+
+## Docs
+- [Developer setup](docs/development.md) · [Operations](docs/operations.md) · [Backup and restore](docs/backup-restore.md) · [Decision records](docs/adr/README.md)
