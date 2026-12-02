@@ -10,13 +10,15 @@ import FeedbackButton from "@/components/FeedbackButton";
 import RateLayout from "@/components/RateLayout";
 import Shell from "@/components/Shell";
 import { api, errorText, trackEvent } from "@/lib/api";
+import { SUMMARY_STYLE } from "@/lib/summary";
 import { recordExport, toCsv } from "@/lib/csv";
 import { money, type OptionDetail } from "@/lib/types";
 import { area, areaLabel, checkText, len, qtyText, rateText, useUnit } from "@/lib/units";
 
 const Model3D = dynamic(() => import("@/components/Model3D"), { ssr: false });
 
-const RESULT_STYLE = { pass: "text-green-700", fail: "text-red-700 font-medium", unknown: "text-amber-700" };
+// A pass is green only when its rule is verified; against a provisional rule it stays neutral (ARCH-193).
+const RESULT_STYLE = { pass: "text-stone-700", fail: "text-red-700 font-medium", unknown: "text-amber-700" };
 
 export default function OptionPage() {
   const { id } = useParams<{ id: string }>();
@@ -49,8 +51,6 @@ export default function OptionPage() {
       </Shell>
     );
 
-  const fails = opt.checks.filter((c) => c.result === "fail").length;
-  const unknowns = opt.checks.filter((c) => c.result === "unknown").length;
   const est = opt.estimate;
 
   async function downloadCsv() {
@@ -59,6 +59,7 @@ export default function OptionPage() {
       ...est.lines.map((l) => [l.item_id, l.description, l.qty, l.unit, l.rate, l.amount, est.currency]),
       ["total", "", "", "", "", est.total, est.currency],
       ["note", est.label, "", "", "", "", ""],
+      ["rules", `Rule pack ${opt!.layout.rule_pack} (${opt!.rule_pack_status}): ${opt!.summary_text}`, "", "", "", "", ""],
       ["rates", `Rates: ${est.rate_label}`, "", "", "", "", ""],
     ];
     const csv = toCsv(rows);
@@ -86,9 +87,8 @@ export default function OptionPage() {
       <div className="mt-1 mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">{opt.label.replace("option-", "Option ")}</h1>
-          <p className={`text-sm ${fails ? "text-red-700" : "text-green-700"}`} data-testid="check-summary">
-            {fails ? `${fails} failed checks` : "All hard-rule checks pass"}
-            {unknowns ? ` · ${unknowns} unknown` : ""} · rule pack {opt.layout.rule_pack} (provisional)
+          <p className={`text-sm ${SUMMARY_STYLE[opt.summary_tone]}`} data-testid="check-summary" data-tone={opt.summary_tone}>
+            {opt.summary_text} · rule pack {opt.layout.rule_pack} ({opt.rule_pack_status})
           </p>
           <p className="max-w-3xl text-sm text-amber-800" data-testid="rule-note">
             {opt.rule_note}
@@ -242,7 +242,7 @@ export default function OptionPage() {
                     <td className="py-1">{c.rule_id}</td>
                     <td className="py-1 text-stone-500">{c.subject}</td>
                     <td className="py-1 text-right text-stone-500">{checkText(c, unit)}</td>
-                    <td className={`py-1 text-right ${RESULT_STYLE[c.result]}`}>{c.result}</td>
+                    <td className={`py-1 text-right ${c.result === "pass" && c.rule_status === "verified" ? "text-green-700" : RESULT_STYLE[c.result]}`}>{c.result}</td>
                   </tr>
                 ))}
               </tbody>
