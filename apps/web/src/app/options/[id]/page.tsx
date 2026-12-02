@@ -94,7 +94,7 @@ export default function OptionPage() {
             {opt.rule_note}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <a className="btn" href={`/api/v1/options/${opt.id}/model.ifc`} data-testid="download-ifc">
             Download IFC
           </a>
@@ -121,7 +121,7 @@ export default function OptionPage() {
         </p>
       )}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card">
+        <section className="card min-w-0">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-medium">Plan</h2>
             {opt.layout.floors.length > 1 && (
@@ -141,7 +141,7 @@ export default function OptionPage() {
           {/* eslint-disable-next-line @next/next/no-img-element -- server-rendered SVG behind auth */}
           <img src={`/api/v1/options/${opt.id}/plans/${floor}.svg?units=${unit}`} alt={`Plan of floor ${floor}`} className="w-full" />
         </section>
-        <section className="card">
+        <section className="card min-w-0">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-medium">3D view</h2>
             <div className="flex gap-1" data-testid="floor3d-toggle">
