@@ -5,7 +5,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { api, errorText } from "@/lib/api";
+import { api, errorText, trackEvent } from "@/lib/api";
 import UnitPicker from "@/components/UnitPicker";
 import { money, type OptionDetail } from "@/lib/types";
 import { area, areaLabel, checkText, len, qtyText, rateText, useUnit } from "@/lib/units";
@@ -35,7 +35,10 @@ export default function Report() {
           ← Back
         </button>
         <UnitPicker />
-        <button onClick={() => window.print()} className="btn" data-testid="print">
+        <button onClick={() => {
+            trackEvent("report_exported", opt.id);
+            window.print();
+          }} className="btn" data-testid="print">
           Print / Save as PDF
         </button>
       </div>

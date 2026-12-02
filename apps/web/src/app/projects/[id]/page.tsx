@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import FeedbackButton from "@/components/FeedbackButton";
 import { RatePicker } from "@/components/RateTables";
 import Shell from "@/components/Shell";
 import { api, errorText } from "@/lib/api";
@@ -75,9 +76,12 @@ export default function ProjectPage() {
 
   return (
     <Shell>
-      <Link href="/projects" className="text-sm text-stone-500 hover:underline">
-        ← Projects
-      </Link>
+      <div className="flex items-start justify-between">
+        <Link href="/projects" className="text-sm text-stone-500 hover:underline">
+          ← Projects
+        </Link>
+        <FeedbackButton projectId={id} />
+      </div>
       <h1 className="mt-1 text-xl font-semibold">{project?.name ?? "…"}</h1>
       <p className="text-sm text-stone-500">
         {project?.location || "No location"} · rule pack {project?.rule_pack} (provisional)

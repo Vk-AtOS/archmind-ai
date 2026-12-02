@@ -5,9 +5,10 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import ActualCost from "@/components/ActualCost";
+import FeedbackButton from "@/components/FeedbackButton";
 import RateLayout from "@/components/RateLayout";
 import Shell from "@/components/Shell";
-import { api, errorText } from "@/lib/api";
+import { api, errorText, trackEvent } from "@/lib/api";
 import { toCsv } from "@/lib/csv";
 import { money, type OptionDetail } from "@/lib/types";
 import { area, areaLabel, checkText, len, qtyText, rateText, useUnit } from "@/lib/units";
@@ -25,7 +26,10 @@ export default function OptionPage() {
   const unit = useUnit();
 
   useEffect(() => {
-    api<OptionDetail>(`/options/${id}`).then(setOpt, (e) => setError(errorText(e)));
+    api<OptionDetail>(`/options/${id}`).then((o) => {
+      setOpt(o);
+      trackEvent("checks_viewed", o.id); // the checks list is on this page
+    }, (e) => setError(errorText(e)));
   }, [id]);
 
   if (error)
@@ -56,6 +60,7 @@ export default function OptionPage() {
       ["rates", `Rates: ${est.rate_label}`, "", "", "", "", ""],
     ];
     const csv = toCsv(rows);
+    trackEvent("estimate_exported", opt!.id);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = `archmind-${opt!.label}-estimate.csv`;
@@ -65,9 +70,12 @@ export default function OptionPage() {
 
   return (
     <Shell>
-      <button onClick={() => history.back()} className="text-sm text-stone-500 hover:underline">
-        ← Back
-      </button>
+      <div className="flex items-start justify-between">
+        <button onClick={() => history.back()} className="text-sm text-stone-500 hover:underline">
+          ← Back
+        </button>
+        <FeedbackButton projectId={opt.project_id} optionId={opt.id} />
+      </div>
       <div className="mt-1 mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">{opt.label.replace("option-", "Option ")}</h1>

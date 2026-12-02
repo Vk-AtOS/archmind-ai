@@ -40,6 +40,7 @@ export type QuantityLine = { item_id: string; description: string; qty: number; 
 export type EstimateLine = { item_id: string; description: string; qty: number; unit: string; rate: number; amount: number };
 export type OptionDetail = {
   id: string;
+  project_id: string;
   label: string;
   layout: Layout;
   walls: Wall[];
