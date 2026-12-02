@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     s3_bucket: str = "archmind"
     # ADR-006: deterministic mock provider by default; real providers are opt-in.
     llm_provider: str = "mock"
+    log_level: str = "INFO"
+    # /metrics is disabled (404) until a token is set; scrapers send `Authorization: Bearer <token>`.
+    metrics_token: str = ""
 
 
 settings = Settings()
