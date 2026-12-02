@@ -5,14 +5,14 @@ formula gets a leading apostrophe. The check itself is the estimate's `safe_text
 import csv
 import io
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from archmind.design.estimate import safe_text
 
 _SPLITTERS = re.compile(r"[;\x00-\x1f\x7f-\x9f  ]")
 
 
-def safe_cell(value: str | int | float) -> str:
+def safe_cell(value: object) -> str:
     if not isinstance(value, str):
         return str(value)
     text = _SPLITTERS.sub(" ", value)
@@ -22,7 +22,7 @@ def safe_cell(value: str | int | float) -> str:
         return "'" + text
 
 
-def to_csv(header: list[str], rows: Iterable[list[str | int | float]]) -> str:
+def to_csv(header: list[str], rows: Iterable[Sequence[object]]) -> str:
     out = io.StringIO()
     w = csv.writer(out, quoting=csv.QUOTE_ALL, lineterminator="\n")
     w.writerow([safe_cell(h) for h in header])
