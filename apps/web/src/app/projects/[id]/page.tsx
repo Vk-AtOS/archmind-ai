@@ -8,7 +8,8 @@ import DemoGuide from "@/components/DemoGuide";
 import FeedbackButton from "@/components/FeedbackButton";
 import { RatePicker } from "@/components/RateTables";
 import Shell from "@/components/Shell";
-import { api, errorText } from "@/lib/api";
+import NotFound from "@/components/NotFound";
+import { api, ApiError, errorText } from "@/lib/api";
 import { SUMMARY_STYLE } from "@/lib/summary";
 import { type BriefOut, type Me, money, type Project } from "@/lib/types";
 import { areaU, fromUnit, lenU, toUnit, useUnit } from "@/lib/units";
@@ -20,6 +21,7 @@ export default function ProjectPage() {
   const [project, setProject] = useState<Project | null>(null);
   const [briefs, setBriefs] = useState<BriefOut[] | null>(null);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -47,7 +49,9 @@ export default function ProjectPage() {
 
   const rateTable = project?.rate_table;
   useEffect(() => {
-    api<Project>(`/projects/${id}`).then(setProject, (e) => setError(errorText(e)));
+    api<Project>(`/projects/${id}`).then(setProject, (e) =>
+      e instanceof ApiError && e.status === 404 ? setMissing(true) : setError(errorText(e)),
+    );
   }, [id]);
   // Estimates on the cards depend on the project's rates, so they reload when the rates change.
   useEffect(() => {
@@ -97,6 +101,7 @@ export default function ProjectPage() {
     </div>
   );
 
+  if (missing) return <NotFound what="Project" />;
   return (
     <Shell>
       <div className="flex items-start justify-between">

@@ -9,7 +9,8 @@ import DemoGuide from "@/components/DemoGuide";
 import FeedbackButton from "@/components/FeedbackButton";
 import RateLayout from "@/components/RateLayout";
 import Shell from "@/components/Shell";
-import { api, errorText, trackEvent } from "@/lib/api";
+import NotFound from "@/components/NotFound";
+import { api, ApiError, errorText, trackEvent } from "@/lib/api";
 import { SUMMARY_STYLE } from "@/lib/summary";
 import { recordExport, toCsv } from "@/lib/csv";
 import { money, type OptionDetail } from "@/lib/types";
@@ -24,6 +25,7 @@ export default function OptionPage() {
   const { id } = useParams<{ id: string }>();
   const [opt, setOpt] = useState<OptionDetail | null>(null);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   const [notice, setNotice] = useState("");
   const [floor, setFloor] = useState(0);
   const [floor3d, setFloor3d] = useState<number | "all">(0);
@@ -33,9 +35,10 @@ export default function OptionPage() {
     api<OptionDetail>(`/options/${id}`).then((o) => {
       setOpt(o);
       trackEvent("checks_viewed", o.id); // the checks list is on this page
-    }, (e) => setError(errorText(e)));
+    }, (e) => (e instanceof ApiError && e.status === 404 ? setMissing(true) : setError(errorText(e))));
   }, [id]);
 
+  if (missing) return <NotFound what="Option" />;
   if (error)
     return (
       <Shell>
