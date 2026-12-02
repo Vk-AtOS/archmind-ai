@@ -96,7 +96,9 @@ Locked out? Five failed logins for one account from one network, or twenty from 
 
 ## Idempotent writes
 
-`POST /api/v1/projects` and `POST /api/v1/projects/{id}/briefs` accept an `Idempotency-Key` header (1 to 200 printable ASCII characters, no spaces). Without it they behave as before. With it, a retry of the same request from the same organisation returns the first response with the header `Idempotent-Replayed: true` and creates nothing new. The same key with a different request returns 422. A request that fails validation does not use up its key. Keys are stored in the `idempotency_keys` table. Nothing expires them: see Known limits.
+`POST /api/v1/projects` and `POST /api/v1/projects/{id}/briefs` accept an `Idempotency-Key` header (1 to 200 printable ASCII characters, no spaces). Without it they behave as before. With it, a retry of the same request from the same organisation returns the first response with the header `Idempotent-Replayed: true` and creates nothing new. The same key with a different request returns 422. A request that fails validation does not use up its key. Keys are stored in the `idempotency_keys` table, each with the id of its project.
+
+A key lives 24 hours from creation (`KEY_LIFETIME` in `archmind/idempotency.py`). After that it is treated as never used: the request runs again, stores a fresh row, and the old response is not replayed, even with a different request body. Expired rows are deleted when a request of the same organisation carries an `Idempotency-Key` (that organisation's expired rows only). Nothing runs on a schedule, so an organisation that stops sending keys keeps its last expired rows until an operator purges them: `docker compose -f infra/docker-compose.yml exec api uv run --no-dev python -m archmind.cli purge-idempotency` deletes every organisation's expired rows and prints the count. Deleting a project (API or retention command) deletes its stored responses at once, whatever their age.
 
 ## Data lifecycle
 
@@ -143,4 +145,4 @@ Rollback: restore the backup from step 1 with the old code (see [backup-restore.
 
 ## Known limits
 
-No worker, queue, object store, tracing, alerting, TLS termination, automatic backups, scheduled retention, log shipping, high availability or hosted deployment exist in this repository. Metrics are in-process counters only. Idempotency keys are never expired, and deleting a project does not delete the keys of its create and brief requests; their stored responses can still hold that project's name, location and brief (reported as a defect, not fixed here). Rules and sample prices in the application are provisional and are not engineering advice.
+No worker, queue, object store, tracing, alerting, TLS termination, automatic backups, scheduled retention, log shipping, high availability or hosted deployment exist in this repository. Metrics are in-process counters only. Expired idempotency keys are removed only when their organisation next sends a key or when an operator runs `purge-idempotency`; nothing schedules either, and copies already in backups stay until the backups age out. Rules and sample prices in the application are provisional and are not engineering advice.
