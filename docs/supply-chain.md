@@ -15,6 +15,10 @@ CI also builds the API and web images, writes a CycloneDX SBOM for each with Tri
 
 Tool versions are pinned in the `Makefile` and `ci.yml`. SBOM scope is production dependencies; dev tools (ruff, pytest, eslint, Playwright) are not shipped. The web SBOM lists optional platform packages for the machine that built it, so the CI (Linux) file is the reference.
 
+## Refreshing pinned base images
+
+Digests do not move on their own. To refresh: look up the current digest of the tag (for example `docker buildx imagetools inspect python:3.12-slim`), replace the `@sha256:` value everywhere that image appears (Dockerfiles, `infra/docker-compose.yml`, `ci.yml`), and let CI scan it. Dependabot proposes the same change weekly. A pinned digest can lag OS security fixes between refreshes, so the API Dockerfile runs `apt-get upgrade` and the web runtime stage runs `apk upgrade` at build time. Fixes still land only after the image scan passes; a fix that is neither in the base nor in the package repository is a finding to record, not to ignore.
+
 ## Reading the results
 
 - Severity and disposition of a finding: `pip-audit` and `audit-ci` print the advisory id, package and severity. A finding is either fixed (bump the dependency) or given a disposition in `apps/web/audit-ci.jsonc`: `notes` (why it is acceptable) and `expiry`. When the expiry passes, the build fails again and someone must re-decide. There is no allow-list for the API: fix it or add an explicit mechanism in a reviewed change.
