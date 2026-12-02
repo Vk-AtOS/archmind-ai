@@ -23,8 +23,8 @@ Status is the status in Confluence. "In this repo" says whether the code matches
 | 003 | Workflow engine boundary | Accepted (Confluence) | Not built. There is no job table and no Celery worker. |
 | 004 / 004a | 3D viewer | Accepted (Confluence) | Built as 004a: Three.js, display only. |
 | 005 | UI and wireframes | Accepted (Confluence) | Light theme only. |
-| 006 | LLM provider | Accepted (Confluence), mirrored: [006](006-llm-provider.md) | Only the setting exists (`ARCHMIND_LLM_PROVIDER`, default `mock`). No model is called. |
-| 007 | Hosting | Accepted (Confluence) | Compose has web, api, postgres, redis. No worker, no MinIO, no `make demo`. |
+| 006 | LLM provider | Accepted (Confluence), mirrored: [006](006-llm-provider.md) | Only a reserved setting exists (`ARCHMIND_LLM_PROVIDER`, default `mock`); nothing reads it. No model is called. |
+| 007 | Hosting | Accepted (Confluence) | Compose has web, api and postgres only. No redis, no worker, no MinIO. There is no hosted deployment. `make demo-seed` and `make demo-reset` create and restore a sample organisation. |
 | 008 to 014 | Numbers, hardware, licences, toolchain, visibility, fixtures, detail library | Accepted (Confluence) | See the Confluence page. ADR-012 says the repo is private; it is public now. |
 | 015 | Revit connector | Accepted (Confluence), mirrored: [015](015-revit-connector-gated.md) | Not built. |
 | 016 to 018 | Detail representation, PDF-only projects, PDF extraction scope | Accepted (Confluence) | Not built. ADR-017 mirrored: [017](017-pdf-only-projects.md). |
