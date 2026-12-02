@@ -1,5 +1,5 @@
 import uuid
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr, Field
@@ -105,6 +105,7 @@ class AuditOut(BaseModel):
     target: str
     actor_id: uuid.UUID | None
     at: str
+    meta: dict[str, Any]
 
 
 @router.get("/audit", response_model=list[AuditOut])
@@ -114,5 +115,6 @@ def audit_log(p: Principal = Depends(current), db: Session = Depends(get_db)) ->
         select(AuditEvent).where(AuditEvent.org_id == p.org_id).order_by(AuditEvent.at.desc()).limit(200)
     )
     return [
-        AuditOut(action=r.action, target=r.target, actor_id=r.actor_id, at=r.at.isoformat()) for r in rows
+        AuditOut(action=r.action, target=r.target, actor_id=r.actor_id, at=r.at.isoformat(), meta=r.meta)
+        for r in rows
     ]

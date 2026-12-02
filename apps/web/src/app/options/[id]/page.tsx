@@ -10,7 +10,7 @@ import FeedbackButton from "@/components/FeedbackButton";
 import RateLayout from "@/components/RateLayout";
 import Shell from "@/components/Shell";
 import { api, errorText, trackEvent } from "@/lib/api";
-import { toCsv } from "@/lib/csv";
+import { recordExport, toCsv } from "@/lib/csv";
 import { money, type OptionDetail } from "@/lib/types";
 import { area, areaLabel, checkText, len, qtyText, rateText, useUnit } from "@/lib/units";
 
@@ -22,6 +22,7 @@ export default function OptionPage() {
   const { id } = useParams<{ id: string }>();
   const [opt, setOpt] = useState<OptionDetail | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [floor, setFloor] = useState(0);
   const [floor3d, setFloor3d] = useState<number | "all">(0);
   const unit = useUnit();
@@ -52,7 +53,7 @@ export default function OptionPage() {
   const unknowns = opt.checks.filter((c) => c.result === "unknown").length;
   const est = opt.estimate;
 
-  function downloadCsv() {
+  async function downloadCsv() {
     const rows = [
       ["item", "description", "qty", "unit", "rate", "amount", "currency"],
       ...est.lines.map((l) => [l.item_id, l.description, l.qty, l.unit, l.rate, l.amount, est.currency]),
@@ -67,6 +68,11 @@ export default function OptionPage() {
     a.download = `archmind-${opt!.label}-estimate.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
+    try {
+      await recordExport(api, opt!.id, "csv", csv);
+    } catch (e) {
+      setNotice(`Downloaded, but the audit record failed: ${errorText(e)}`);
+    }
   }
 
   return (
@@ -95,6 +101,9 @@ export default function OptionPage() {
           <button className="btn-secondary" onClick={downloadCsv}>
             Estimate CSV
           </button>
+          <a className="btn-secondary" href={`/api/v1/options/${opt.id}/plans/${floor}.svg?units=${unit}&download=true`} data-testid="download-svg">
+            Plan SVG
+          </a>
           <a className="btn" href={`/options/${opt.id}/interior`} data-testid="interior-link">
             Interior studio
           </a>
@@ -106,6 +115,11 @@ export default function OptionPage() {
 
       <DemoGuide page="option" />
 
+      {notice && (
+        <p role="alert" className="mb-4 text-sm text-red-700">
+          {notice}
+        </p>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card">
           <div className="mb-2 flex items-center justify-between">

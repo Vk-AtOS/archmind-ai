@@ -20,6 +20,7 @@ from archmind.design.rules import list_packs, load_pack
 from archmind.design.units import Unit
 from archmind.design.walls import Opening, Wall, openings, walls
 from archmind.events import record
+from archmind.exports.audit import project_of, record_download
 from archmind.models import Brief, DesignOption, Project
 from archmind.rates import find_table, option_rates, project_rates
 from archmind.security import Principal, audit, current
@@ -305,21 +306,29 @@ def option_plan(
     option_id: uuid.UUID,
     level: int,
     units: Unit = "m",
+    download: bool = False,
     p: Principal = Depends(current),
     db: Session = Depends(get_db),
 ) -> Response:
-    _, layout, _ = _option(db, p, option_id)
+    o, layout, _ = _option(db, p, option_id)
     if not 0 <= level < len(layout.floors):
         raise HTTPException(404, "no such floor")
-    return Response(plan_svg(layout, level, unit=units), media_type="image/svg+xml")
+    body = plan_svg(layout, level, unit=units).encode()
+    if not download:  # shown on the page: not an export
+        return Response(body, media_type="image/svg+xml")
+    record_download(db, p, "option.export_plan_svg", project_of(db, o), o.id, "svg", data=body)
+    db.commit()
+    headers = {"Content-Disposition": f'attachment; filename="archmind-{layout.id}-floor{level}.svg"'}
+    return Response(body, media_type="image/svg+xml", headers=headers)
 
 
 @router.get("/options/{option_id}/model.ifc")
 def option_ifc(
     option_id: uuid.UUID, p: Principal = Depends(current), db: Session = Depends(get_db)
 ) -> Response:
-    _, layout, _ = _option(db, p, option_id)
-    audit(db, "option.export_ifc", p.org_id, p.user.id, str(option_id))
+    o, layout, _ = _option(db, p, option_id)
+    body = build(layout).to_string().encode()
+    record_download(db, p, "option.export_ifc", project_of(db, o), o.id, "ifc", data=body)
     db.commit()
     headers = {"Content-Disposition": f'attachment; filename="archmind-{layout.id}.ifc"'}
-    return Response(build(layout).to_string(), media_type="application/x-step", headers=headers)
+    return Response(body, media_type="application/x-step", headers=headers)
