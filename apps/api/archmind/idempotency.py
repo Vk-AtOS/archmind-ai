@@ -39,8 +39,11 @@ class Idempotent:
     fingerprint: str
     first_response: dict[str, Any] | None  # set when this key was already used with the same request
 
-    def save(self, db: Session, response: dict[str, Any], status_code: int = 201) -> None:
-        """Record the response; call before the commit that persists the work."""
+    def save(
+        self, db: Session, response: dict[str, Any], project_id: uuid.UUID, status_code: int = 201
+    ) -> None:
+        """Record the response; call before the commit that persists the work. project_id is the project
+        the response belongs to: deleting that project deletes the row."""
         db.add(
             IdempotencyKey(
                 org_id=self.org_id,
@@ -48,6 +51,7 @@ class Idempotent:
                 request_fingerprint=self.fingerprint,
                 response=response,
                 status_code=status_code,
+                project_id=project_id,
             )
         )
 
