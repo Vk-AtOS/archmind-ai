@@ -7,20 +7,6 @@
   "report-type": "important",
   "allowlist": [
     {
-      "GHSA-6g55-p6wh-862q": {
-        "active": true,
-        "notes": "postcss bundled inside next 15.5.29; the fix needs next 16 (breaking). Needs attacker-controlled CSS at build time; we build only our own CSS.",
-        "expiry": "2027-03-31"
-      }
-    },
-    {
-      "GHSA-r28c-9q8g-f849": {
-        "active": true,
-        "notes": "Same postcss bundled in next 15.5.29; same disposition as GHSA-6g55-p6wh-862q.",
-        "expiry": "2027-03-31"
-      }
-    },
-    {
       "GHSA-7mvr-c777-76hp": {
         "active": true,
         "notes": "playwright is a test-only tool (downloads a browser in CI), not shipped. Upgrade is blocked by the Chromium pin noted in ci.yml.",
