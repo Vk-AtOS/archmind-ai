@@ -16,6 +16,7 @@ Specs and decisions: Confluence space ARCHMIND (start with "Strategy v2: Analyze
 | `make up` / `make down` | start / stop the local stack (Docker Desktop must be running) |
 | `make smoke` | check API health and that the web page reaches the API |
 | `make lint` | ruff, mypy, eslint, tsc |
+| `make sbom` / `make audit` / `make licences` | CycloneDX SBOMs, vulnerability scan, licence allow-list check (see `docs/supply-chain.md`) |
 | `make test` | API tests (needs `make up` for Postgres) |
 | `make admin ORG=... EMAIL=... NAME=...` | create the first organisation and admin (prompts for the password) |
 
