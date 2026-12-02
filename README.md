@@ -21,7 +21,10 @@ Copy `.env.example` to `.env` (git-ignored). Docker Compose and the API read `.e
 | `make up` / `make down` | start / stop the local stack (Docker Desktop must be running) |
 | `make smoke` | check API health and that the web page reaches the API |
 | `make lint` | ruff, mypy, eslint, tsc |
+| `make sbom` / `make audit` / `make licences` | CycloneDX SBOMs, vulnerability scan, licence allow-list check (see `docs/supply-chain.md`) |
 | `make test` | API tests (needs `make up` for Postgres) |
 | `make admin ORG=... EMAIL=... NAME=...` | create the first organisation and admin (prompts for the password) |
+| `make demo-seed` | create the sample demo organisation (5 roles, 3 sample projects); passwords from `ARCHMIND_DEMO_PASSWORD` or generated and printed once. Safe to rerun |
+| `make demo-reset` | restore only that organisation to the seeded state; refuses any organisation the seed did not create |
 
 Web: http://localhost:3000 · API liveness: http://localhost:8000/api/v1/health (process is up) · readiness: http://localhost:8000/api/v1/ready (runs a database query, 503 if it fails; Compose uses this one)

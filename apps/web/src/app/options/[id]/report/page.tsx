@@ -5,7 +5,8 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { api, errorText } from "@/lib/api";
+import { api, errorText, trackEvent } from "@/lib/api";
+import { recordExport } from "@/lib/csv";
 import UnitPicker from "@/components/UnitPicker";
 import { money, type OptionDetail } from "@/lib/types";
 import { area, areaLabel, checkText, len, qtyText, rateText, useUnit } from "@/lib/units";
@@ -28,6 +29,18 @@ export default function Report() {
   const unknowns = opt.checks.filter((c) => c.result === "unknown").length;
   const title = opt.label.replace("option-", "Option ");
 
+  // The audit trail gets a hash of the report text, never the text itself (ARCH-90).
+  async function printReport() {
+    const text = document.querySelector("main")?.textContent ?? "";
+    trackEvent("report_exported", opt!.id);
+    window.print();
+    try {
+      await recordExport(api, opt!.id, "report", text);
+    } catch (e) {
+      setError(`Printed, but the audit record failed: ${errorText(e)}`);
+    }
+  }
+
   return (
     <main className="mx-auto max-w-4xl bg-white p-8 text-sm print:p-0">
       <div className="mb-6 flex items-start justify-between print:hidden">
@@ -35,7 +48,7 @@ export default function Report() {
           ← Back
         </button>
         <UnitPicker />
-        <button onClick={() => window.print()} className="btn" data-testid="print">
+        <button onClick={printReport} className="btn" data-testid="print">
           Print / Save as PDF
         </button>
       </div>

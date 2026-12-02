@@ -1,4 +1,4 @@
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     public_url: str = "http://localhost:3000"
     # RESERVED, nothing reads it yet (ADR-006: deterministic mock by default; real providers opt in).
     llm_provider: str = "mock"
+    log_level: str = "INFO"
+    # /metrics is disabled (404) until a token is set; scrapers send `Authorization: Bearer <token>`.
+    metrics_token: str = ""
+    # Days after a project's last activity before `python -m archmind.cli retention` lists it for
+    # removal. 0 keeps everything (the default). See docs/data-export.md.
+    retention_days: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")
     def _secure_cookie_needs_https(self) -> "Settings":
