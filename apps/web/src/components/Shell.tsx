@@ -30,9 +30,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-3 text-sm text-stone-600">
               <UnitPicker />
               {me.role === "admin" && (
-                <Link href="/settings" className="hover:underline">
-                  Settings
-                </Link>
+                <>
+                  <Link href="/pilot" className="hover:underline">
+                    Pilot feedback
+                  </Link>
+                  <Link href="/settings" className="hover:underline">
+                    Settings
+                  </Link>
+                </>
               )}
               <span data-testid="whoami">
                 {me.name} · {me.role.replace("_", " ")}
