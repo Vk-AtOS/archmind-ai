@@ -16,11 +16,11 @@ This guide takes you from a clean clone to a running stack and passing checks. E
 git clone https://github.com/Vk-AtOS/archmind-ai.git
 cd archmind-ai
 make setup          # uv sync in apps/api, npm ci in apps/web
-make up             # builds and starts postgres, redis, api, web
-make smoke          # checks the API health URL and that the web page reaches the API
+make up             # builds and starts postgres, api, web
+make smoke          # checks the API liveness URL and that the web page reaches the API
 ```
 
-Web: http://localhost:3000. API health: http://localhost:8000/api/v1/health.
+Web: http://localhost:3000. API liveness: http://localhost:8000/api/v1/health (the process answers). API readiness: http://localhost:8000/api/v1/ready (runs a database query; HTTP 503 if it fails). The Compose health check for the api uses `/ready`.
 
 Create the first organisation and admin. The password is prompted and needs at least 12 characters:
 
@@ -28,7 +28,18 @@ Create the first organisation and admin. The password is prompted and needs at l
 make admin ORG="My Org" EMAIL=owner@example.com NAME="Owner"
 ```
 
-The e-mail must use a real domain. Login rejects reserved domains such as `.local` (see Common failures). There is no demo data loader and no seed script: you get an empty database plus one admin. Cost rates in the code are sample placeholders, not real prices.
+The e-mail must use a real domain. Login rejects reserved domains such as `.local` (see Common failures). That gives an empty database plus one admin. For sample data use the demo organisation (next section). Cost rates in the code are sample placeholders, not real prices.
+
+## Configuration
+
+Compose reads an optional root `.env` for the api container. To use one, copy `.env.example` to `.env` (git-ignored) and edit it. Without a `.env` the defaults in `apps/api/archmind/config.py` apply. When you run the API on the host (see below), it reads `.env` from `apps/api`, its working directory. The full list of settings, and what they do, is in [operations.md](operations.md#configuration). Two matter for developers:
+
+- `ARCHMIND_ENV` stays `dev` locally. Any other value makes the session cookie Secure, and then `ARCHMIND_PUBLIC_URL` must start with `https://` or the API refuses to start.
+- `ARCHMIND_LOG_LEVEL` (default `INFO`) sets how much the API logs. Logs are JSON, one object per line.
+
+## Demo organisation
+
+`make demo-seed` creates the sample organisation "ArchMind Demo (sample data)" with one user per role (admin, project_manager, reviewer, contributor, viewer; e-mails such as `demo-admin@example.com`, listed in `apps/api/archmind/demo.py`) and three sample projects. Set `ARCHMIND_DEMO_PASSWORD` (at least 12 characters) to choose the password; otherwise one is generated per user and printed once. Rerunning it changes nothing if the organisation exists. `make demo-reset` restores that organisation to the seeded state, and refuses any organisation the seed did not create. Both run inside the api container (`make up` first). All data in it is sample data.
 
 ## Make targets
 
@@ -40,11 +51,14 @@ The e-mail must use a real domain. Login rejects reserved domains such as `.loca
 | `make logs` | follow logs of all services |
 | `make lint` | ruff check, ruff format check, mypy; then eslint and `tsc --noEmit` |
 | `make test` | API tests with pytest |
-| `make smoke` | curl the API health URL and the web page (needs `make up`) |
+| `make smoke` | curl the API liveness URL (`/api/v1/health`) and the web page (needs `make up`) |
 | `make admin ORG= EMAIL= NAME=` | create an organisation and its first admin inside the api container |
+| `make demo-seed` / `make demo-reset` | create / restore the sample demo organisation inside the api container (see Demo organisation) |
+| `make sbom` / `make audit` / `make licences` | SBOMs, vulnerability scan, licence check. See [supply-chain.md](supply-chain.md) |
+| `make supply-chain-test` | unit tests of the licence checker |
 | `make e2e` | `scripts/e2e.sh`: creates a throwaway admin, installs Chromium, runs Playwright (needs `make up`) |
 
-There is no `make build`, `make demo` or `make reset`. To build the web app alone: `cd apps/web && npm run build`.
+There is no `make build` or `make reset`. To build the web app alone: `cd apps/web && npm run build`.
 
 ## Tests
 
@@ -61,7 +75,7 @@ Run one file or test: `cd apps/api && uv run pytest -q tests/test_rates.py -k na
 
 The web app has no unit tests. Its browser tests are in `apps/web/e2e` and run through `make e2e`.
 
-CI (`.github/workflows/ci.yml`) runs: ruff, mypy, a migration upgrade, downgrade, upgrade cycle, pytest; web lint, typecheck and build; then the stack and Playwright; plus a secret scan.
+CI (`.github/workflows/ci.yml`) has six jobs. `api`: ruff, mypy, a migration upgrade, downgrade, upgrade cycle, pytest. `web`: lint, typecheck, build. `e2e` (after `api` and `web`): the stack, `make smoke` and Playwright. `supply-chain`: lockfile check, SBOM, vulnerability scan, licence check. `images`: builds both images, writes image SBOMs, scans them. `secrets`: secret scan.
 
 ## Working on the API without Docker for the app
 
@@ -76,7 +90,7 @@ uv run uvicorn archmind.main:app --reload
 
 The defaults in `apps/api/archmind/config.py` point at `localhost:55432`. For web development, run `cd apps/web && npm run dev`. The web app proxies `/api/*` to `API_URL` (default `http://localhost:8000`).
 
-When running on the host, `ARCHMIND_ENV` defaults to `dev`, so the session cookie is not marked Secure. With any other value the cookie is Secure, and login over plain HTTP will appear to work but the browser will not send the cookie back.
+When running on the host, `ARCHMIND_ENV` defaults to `dev`, so the session cookie is not marked Secure. With any other value the cookie is Secure and `ARCHMIND_PUBLIC_URL` must be an `https://` address, or the API refuses to start with an error that says so.
 
 ## Add a migration
 
@@ -99,7 +113,7 @@ docker compose -f infra/docker-compose.yml down -v
 
 ## Common failures
 
-- **`make up` fails with a "not healthy" or timeout error, but the stack comes up later.** A slow first build or a slow API start makes `up --wait` give up. Do not trust the exit code alone. Check `curl -i localhost:8000/api/v1/health` returns HTTP 200, then check the running image has your code: rebuild with `docker compose -f infra/docker-compose.yml build api` and `up -d`, or compare behaviour with what you changed. A stale image is the usual reason a fix "does not work".
+- **`make up` fails with a "not healthy" or timeout error, but the stack comes up later.** A slow first build or a slow API start makes `up --wait` give up. Do not trust the exit code alone. Check `curl -i localhost:8000/api/v1/ready` returns HTTP 200 (a 503 means the database is not reachable), then check the running image has your code: rebuild with `docker compose -f infra/docker-compose.yml build api` and `up -d`, or compare behaviour with what you changed. A stale image is the usual reason a fix "does not work".
 - **Login says "wrong email or password" for an admin that was created.** Login validates the e-mail with the same rule as `create-admin`, and rejects reserved domains such as `.local`. `create-admin` also refuses them now. Use a real domain, for example `owner@example.com`.
 - **429 "too many failed attempts".** Five failures from one network for one account, or 20 from all networks, lock that account for 15 minutes. Wait, or clear the `login_attempts` table in a dev database.
 - **Tests fail to connect to Postgres.** Postgres is not running. Start it as shown under Tests. Port 55432 on the host is used on purpose so it does not clash with a local Postgres on 5432.
@@ -111,4 +125,4 @@ docker compose -f infra/docker-compose.yml down -v
 
 ## Not in this repo (do not look for it)
 
-No Celery worker, no job table, no MinIO or other object store, no fixture loader, no `make demo`. `ARCHMIND_REDIS_URL`, `ARCHMIND_S3_ENDPOINT`, `ARCHMIND_S3_BUCKET` and `ARCHMIND_LLM_PROVIDER` are defined in `config.py`, but no code reads them yet. Redis runs in compose but nothing connects to it.
+No Celery worker, no job table, no Redis, no MinIO or other object store. Compose runs postgres, api and web only. The Redis and S3 settings were removed from `config.py`. `ARCHMIND_LLM_PROVIDER` is still defined but reserved: no code reads it, and no model is called.
