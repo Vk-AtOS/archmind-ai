@@ -14,7 +14,7 @@ Not backed up: the code, the images, and `.env` files. Keep those in git and in 
 
 | Script | What it does |
 |---|---|
-| `scripts/backup.sh [OUTPUT_DIR]` | runs `pg_dump` (custom format) inside the postgres container; writes `archmind-<UTC time>.dump`, `.dump.sha256` and `.counts` (Alembic revision and row count per table). Default folder is `./backups`, which is not in `.gitignore`: do not commit it. |
+| `scripts/backup.sh [OUTPUT_DIR]` | runs `pg_dump` (custom format) inside the postgres container; writes `archmind-<UTC time>.dump`, `.dump.sha256` and `.counts` (Alembic revision and row count per table). Default folder is `./backups`, which is git-ignored. |
 | `scripts/restore.sh BACKUP.dump [TARGET_DB]` | checks the checksum, creates a fresh database, runs `pg_restore`, then compares the Alembic revision and row counts with the `.counts` file. Exit code 0 means they match. Default target is the scratch database `archmind_restore`. |
 
 Both need Docker running and the stack's postgres container up (`make up`, or `docker compose -f infra/docker-compose.yml up -d --wait postgres`). The tools run inside the container, so the Postgres version always matches (16). Override the user or database with `ARCHMIND_PG_USER` and `ARCHMIND_PG_DB` if you changed them.
