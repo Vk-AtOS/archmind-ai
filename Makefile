@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/docker-compose.yml
 
-.PHONY: setup up down logs test lint smoke admin e2e
+.PHONY: setup up down logs test lint smoke admin e2e sbom audit licences supply-chain-test
 
 setup:
 	cd apps/api && uv sync
@@ -31,3 +31,32 @@ admin:
 
 e2e:
 	./scripts/e2e.sh
+
+# Supply chain (ARCH-97, ARCH-120). Tool versions are pinned here; see docs/supply-chain.md.
+CYCLONEDX_PY = uvx --from cyclonedx-bom==7.2.1 cyclonedx-py
+CYCLONEDX_NPM = npx --yes @cyclonedx/cyclonedx-npm@4.2.1
+PIP_AUDIT = uvx pip-audit@2.9.0
+AUDIT_CI = npx --yes audit-ci@7.1.0
+
+# CycloneDX 1.6 JSON for runtime dependencies only, written to sbom/ (git-ignored). Needs `make setup` first.
+sbom:
+	mkdir -p sbom
+	cd apps/api && UV_PROJECT_ENVIRONMENT=.venv-sbom uv sync --frozen --no-dev --no-install-project
+	cd apps/api && $(CYCLONEDX_PY) environment .venv-sbom/bin/python --pyproject pyproject.toml \
+		--sv 1.6 --of JSON --output-reproducible -o ../../sbom/api.cdx.json
+	cd apps/web && $(CYCLONEDX_NPM) --omit dev --ignore-npm-errors --spec-version 1.6 --output-format JSON \
+		--output-reproducible --output-file ../../sbom/web.cdx.json
+
+# Known vulnerabilities. Fails on any API advisory and on high/critical web advisories not in
+# apps/web/audit-ci.jsonc (each entry there carries a note and an expiry).
+audit:
+	cd apps/api && uv export --frozen --no-dev --no-emit-project --format requirements.txt -o ../../sbom/api-requirements.txt
+	$(PIP_AUDIT) -r sbom/api-requirements.txt --no-deps --disable-pip --strict
+	cd apps/web && $(AUDIT_CI) --config audit-ci.jsonc
+
+# Licence allow-list over both SBOMs; fails on a disallowed or unknown licence or an expired exception.
+licences: sbom
+	python3 scripts/licence_check.py --policy docs/supply-chain/licence-policy.json sbom/api.cdx.json sbom/web.cdx.json
+
+supply-chain-test:
+	cd scripts && python3 -m unittest discover -s . -p 'test_*.py'
