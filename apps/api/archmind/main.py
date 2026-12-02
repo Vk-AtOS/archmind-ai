@@ -4,7 +4,7 @@ from fastapi.responses import PlainTextResponse
 from archmind import __version__
 from archmind.config import settings
 from archmind.obs import RequestContextMiddleware, configure_logging, metrics, metrics_authorised
-from archmind.routers import auth, costs, interiors, pilot, projects, rates, ratings
+from archmind.routers import auth, costs, demo, interiors, pilot, projects, rates, ratings
 
 configure_logging(settings.log_level)
 app = FastAPI(title="ArchMind API", version=__version__)
@@ -12,6 +12,7 @@ app.add_middleware(RequestContextMiddleware)
 app.include_router(auth.router)
 app.include_router(projects.router)
 app.include_router(costs.router)
+app.include_router(demo.router)
 app.include_router(ratings.router)
 app.include_router(rates.router)
 app.include_router(interiors.router)
