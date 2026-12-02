@@ -21,12 +21,15 @@ from archmind.models import (
     AuthSession,
     Brief,
     DesignOption,
+    IdempotencyKey,
     LayoutRating,
     Membership,
     OptionInterior,
     Organization,
     OrgRateTable,
+    PilotFeedback,
     Project,
+    UsageEvent,
     User,
 )
 from archmind.security import audit, hash_password
@@ -199,6 +202,10 @@ def reset(db: Session, org_id: uuid.UUID | None = None, password: str | None = N
     oid = org.id
     option_ids = select(DesignOption.id).where(DesignOption.org_id == oid)
     # Dependants first; every statement is limited to this organisation.
+    # Pilot feedback and events point at projects and options (ARCH-109); idempotency keys at the org.
+    db.execute(delete(PilotFeedback).where(PilotFeedback.org_id == oid))
+    db.execute(delete(UsageEvent).where(UsageEvent.org_id == oid))
+    db.execute(delete(IdempotencyKey).where(IdempotencyKey.org_id == oid))
     db.execute(delete(OptionInterior).where(OptionInterior.org_id == oid))
     db.execute(delete(LayoutRating).where(LayoutRating.org_id == oid, LayoutRating.option_id.in_(option_ids)))
     db.execute(delete(ActualCost).where(ActualCost.org_id == oid, ActualCost.option_id.in_(option_ids)))

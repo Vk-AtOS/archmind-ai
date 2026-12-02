@@ -25,7 +25,17 @@ from archmind.demo import (
 from archmind.design.checks import run_checks
 from archmind.design.layout import generate
 from archmind.design.rules import load_pack
-from archmind.models import Brief, DesignOption, Membership, Organization, Project, User
+from archmind.models import (
+    Brief,
+    DesignOption,
+    IdempotencyKey,
+    Membership,
+    Organization,
+    PilotFeedback,
+    Project,
+    UsageEvent,
+    User,
+)
 
 PW = "demo-test-password-1"
 
@@ -49,6 +59,9 @@ def snapshot(db: Session, org_id: uuid.UUID) -> dict[str, object]:
         "projects": sorted(p.name for p in db.scalars(select(Project).where(Project.org_id == org_id))),
         "briefs": q(Brief),
         "options": q(DesignOption),
+        "feedback": q(PilotFeedback),
+        "usage_events": q(UsageEvent),
+        "idempotency_keys": q(IdempotencyKey),
         "members": sorted(
             (m.role, m.user_id.hex) for m in db.scalars(select(Membership).where(Membership.org_id == org_id))
         ),
@@ -139,12 +152,52 @@ def test_reset_restores_seeded_state_and_is_idempotent(db: Session, demo_org: uu
     assert snapshot(db, demo_org) == again
 
 
+def add_pilot_rows(db: Session, org_id: uuid.UUID) -> None:
+    """One feedback entry (about an option), one usage event and one idempotency key in this organisation."""
+    user = db.scalar(select(User).join(Membership).where(Membership.org_id == org_id))
+    project = db.scalars(select(Project).where(Project.org_id == org_id)).first()
+    option = db.scalars(select(DesignOption).where(DesignOption.org_id == org_id)).first()
+    assert user is not None and project is not None
+    db.add(
+        PilotFeedback(
+            org_id=org_id,
+            project_id=project.id,
+            option_id=option.id if option else None,
+            user_id=user.id,
+            area="layout",
+            would_use="yes",
+            estimate_close="yes",
+            comment="sample",
+            app_version="0",
+        )
+    )
+    db.add(UsageEvent(org_id=org_id, user_id=user.id, project_id=project.id, kind="option_opened"))
+    db.add(
+        IdempotencyKey(
+            org_id=org_id, key=uuid.uuid4().hex, request_fingerprint="x" * 64, response={}, status_code=201
+        )
+    )
+    db.commit()
+
+
+def test_reset_succeeds_with_pilot_feedback_events_and_idempotency_keys(
+    db: Session, demo_org: uuid.UUID
+) -> None:
+    before = snapshot(db, demo_org)
+    add_pilot_rows(db, demo_org)
+    assert snapshot(db, demo_org) != before
+    reset(db, password=PW)  # used to fail: usage_events_project_id_fkey
+    assert snapshot(db, demo_org) == before
+
+
 def test_reset_touches_nothing_outside_the_demo_org(db: Session, demo_org: uuid.UUID) -> None:
     other = foreign_org(db)
     c_user = db.scalar(select(User).join(Membership).where(Membership.org_id == other))
     assert c_user is not None
     db.add(Project(org_id=other, name="Theirs", created_by=c_user.id))
     db.commit()
+    add_pilot_rows(db, other)
+    add_pilot_rows(db, demo_org)
     before = snapshot(db, other)
     hash_before = c_user.password_hash
     reset(db, password=PW)
