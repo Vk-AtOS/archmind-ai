@@ -17,9 +17,11 @@ from archmind.design.ifc import build
 from archmind.design.layout import LayoutOption, generate
 from archmind.design.quantities import Quantities, compute
 from archmind.design.rules import list_packs, load_pack
+from archmind.design.summary import PackStatus, Tone, check_summary, pack_status
 from archmind.design.units import Unit
 from archmind.design.walls import Opening, Wall, openings, walls
 from archmind.events import record
+from archmind.exports.audit import project_of, record_download
 from archmind.models import Brief, DesignOption, Project
 from archmind.rates import find_table, option_rates, project_rates
 from archmind.security import Principal, audit, current
@@ -50,6 +52,7 @@ class ProjectOut(BaseModel):
     location: str
     rule_pack: str
     rule_note: str
+    rule_pack_status: PackStatus  # provisional until an architect has verified the pack
     rate_table: str
     created_at: str
 
@@ -60,6 +63,9 @@ class OptionSummary(BaseModel):
     score: float
     failed_checks: int
     unknown_checks: int
+    rule_pack_status: PackStatus
+    summary_tone: Tone  # verified only for a verified pack: clients must not pick their own style
+    summary_text: str
     built_up_m2: float
     estimate_total: float
     currency: str
@@ -80,6 +86,9 @@ class OptionDetail(BaseModel):
     walls: list[Wall]  # the same ones the plan and the IFC model use
     openings: list[Opening]
     rule_note: str  # what the rule pack does not cover
+    rule_pack_status: PackStatus
+    summary_tone: Tone
+    summary_text: str
     checks: list[CheckItem]
     quantities: Quantities
     estimate: Estimate
@@ -108,12 +117,17 @@ def _summary(o: DesignOption, layout: LayoutOption, brief: DesignBrief, rates: R
     checks = run_checks(layout, brief, load_pack(brief.rule_pack))
     q = compute(layout)
     est = estimate(q, rates)
+    fails, unknowns = sum(c.result == "fail" for c in checks), sum(c.result == "unknown" for c in checks)
+    s = check_summary(load_pack(brief.rule_pack), fails, unknowns)
     return OptionSummary(
         id=o.id,
         label=o.label,
         score=o.score,
-        failed_checks=sum(c.result == "fail" for c in checks),
-        unknown_checks=sum(c.result == "unknown" for c in checks),
+        failed_checks=fails,
+        unknown_checks=unknowns,
+        rule_pack_status=s.pack_status,
+        summary_tone=s.tone,
+        summary_text=s.text,
         built_up_m2=q.get("built_up_area").qty,
         estimate_total=est.total,
         currency=est.currency,
@@ -127,6 +141,7 @@ def _out(pr: Project) -> ProjectOut:
         location=pr.location,
         rule_pack=pr.rule_pack,
         rule_note=load_pack(pr.rule_pack).status_note,
+        rule_pack_status=pack_status(load_pack(pr.rule_pack)),
         rate_table=pr.rate_table,
         created_at=pr.created_at.isoformat(),
     )
@@ -168,7 +183,7 @@ def create_project(
     audit(db, "project.create", p.org_id, p.user.id, str(pr.id))
     out = _out(pr)
     if idem:
-        idem.save(db, out.model_dump(mode="json"))
+        idem.save(db, out.model_dump(mode="json"), pr.id)
     db.commit()
     return out
 
@@ -253,7 +268,7 @@ def create_brief(
         options=[_summary(o, lo, brief, rates) for o, lo in rows],
     )
     if idem:
-        idem.save(db, out.model_dump(mode="json"))
+        idem.save(db, out.model_dump(mode="json"), pr.id)
     db.commit()
     return out
 
@@ -285,6 +300,11 @@ def get_option(
     record(db, p, "option_opened", b.project_id)
     db.commit()
     q = compute(layout)
+    pack = load_pack(brief.rule_pack)
+    checks = run_checks(layout, brief, pack)
+    s = check_summary(
+        pack, sum(c.result == "fail" for c in checks), sum(c.result == "unknown" for c in checks)
+    )
     return OptionDetail(
         id=o.id,
         project_id=b.project_id,
@@ -292,8 +312,11 @@ def get_option(
         layout=layout,
         walls=[w for f in layout.floors for w in walls(f)],
         openings=[x for f in layout.floors for x in openings(f)],
-        rule_note=load_pack(brief.rule_pack).status_note,
-        checks=run_checks(layout, brief, load_pack(brief.rule_pack)),
+        rule_note=pack.status_note,
+        rule_pack_status=s.pack_status,
+        summary_tone=s.tone,
+        summary_text=s.text,
+        checks=checks,
         quantities=q,
         estimate=estimate(q, option_rates(db, o)),
         schedule=schedule(layout),
@@ -305,21 +328,29 @@ def option_plan(
     option_id: uuid.UUID,
     level: int,
     units: Unit = "m",
+    download: bool = False,
     p: Principal = Depends(current),
     db: Session = Depends(get_db),
 ) -> Response:
-    _, layout, _ = _option(db, p, option_id)
+    o, layout, _ = _option(db, p, option_id)
     if not 0 <= level < len(layout.floors):
         raise HTTPException(404, "no such floor")
-    return Response(plan_svg(layout, level, unit=units), media_type="image/svg+xml")
+    body = plan_svg(layout, level, unit=units).encode()
+    if not download:  # shown on the page: not an export
+        return Response(body, media_type="image/svg+xml")
+    record_download(db, p, "option.export_plan_svg", project_of(db, o), o.id, "svg", data=body)
+    db.commit()
+    headers = {"Content-Disposition": f'attachment; filename="archmind-{layout.id}-floor{level}.svg"'}
+    return Response(body, media_type="image/svg+xml", headers=headers)
 
 
 @router.get("/options/{option_id}/model.ifc")
 def option_ifc(
     option_id: uuid.UUID, p: Principal = Depends(current), db: Session = Depends(get_db)
 ) -> Response:
-    _, layout, _ = _option(db, p, option_id)
-    audit(db, "option.export_ifc", p.org_id, p.user.id, str(option_id))
+    o, layout, _ = _option(db, p, option_id)
+    body = build(layout).to_string().encode()
+    record_download(db, p, "option.export_ifc", project_of(db, o), o.id, "ifc", data=body)
     db.commit()
     headers = {"Content-Disposition": f'attachment; filename="archmind-{layout.id}.ifc"'}
-    return Response(build(layout).to_string(), media_type="application/x-step", headers=headers)
+    return Response(body, media_type="application/x-step", headers=headers)
