@@ -69,3 +69,29 @@ export type OptionDetail = {
 
 export const money = (v: number, currency: string) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(v);
+
+// Knowledge library (ARCH-197). Every passage is shown with its source; status is always "summary-unverified".
+export type KnowledgeSource = {
+  id: string;
+  title: string;
+  jurisdiction: string;
+  kind: string;
+  publisher: string;
+  source_title: string;
+  source_url: string;
+  source_date: string;
+  retrieved: string;
+  licence: string;
+  status: string;
+  source_opened: boolean;
+  topics: string[];
+};
+export type KnowledgeResult = { passage_id: string; heading: string; snippet: string; body: string; rank: number; source: KnowledgeSource };
+export type KnowledgeSearch = { query: string; count: number; results: KnowledgeResult[] };
+export type KnowledgeList = {
+  total: number;
+  by_jurisdiction: Record<string, number>;
+  by_kind: Record<string, number>;
+  items: (KnowledgeSource & { passage_count: number })[];
+};
+export type KnowledgeCard = KnowledgeSource & { passages: { id: string; heading: string; body: string }[] };

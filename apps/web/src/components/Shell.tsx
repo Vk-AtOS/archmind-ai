@@ -29,6 +29,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {me && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-stone-600">
               <UnitPicker />
+              <Link href="/knowledge" className="hover:underline">
+                Knowledge
+              </Link>
               {me.role === "admin" && (
                 <>
                   <Link href="/pilot" className="hover:underline">
