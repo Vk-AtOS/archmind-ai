@@ -2,7 +2,10 @@ import pytest
 
 from archmind.design.brief import DesignBrief
 from archmind.design.checks import run_checks
+from archmind.design.drawings import plan_svg
+from archmind.design.ifc import build
 from archmind.design.layout import LayoutOption, generate
+from archmind.design.quantities import compute
 from archmind.design.rules import list_packs, load_pack
 from archmind.design.walls import openings
 
@@ -299,3 +302,59 @@ def test_every_30x40_home_gets_three_options_that_pass(beds: int, dining: bool) 
     assert len(opts) == 3
     for o in opts:
         assert [c for c in run_checks(o, b, load_pack(PACK)) if c.result != "pass"] == []
+
+
+def small_upstairs() -> list[LayoutOption]:
+    """One bedroom and a dining room: much less to fit upstairs than downstairs."""
+    return generate(with_dining(house(9.144, 12.192, (0.9, 0.7, 0.7, 0), 1)), n=3)
+
+
+@pytest.mark.parametrize("dining", [False, True], ids=["no-dining", "dining"])
+@pytest.mark.parametrize("beds", [1, 2, 3])
+@pytest.mark.parametrize(
+    ("w", "d", "sb"), [(9.144, 12.192, (0.9, 0.7, 0.7, 0)), (12.192, 18.288, (1.0, 0.8, 0.8, 0.8))]
+)
+def test_no_room_is_more_than_twice_its_target(
+    w: float, d: float, sb: tuple[float, float, float, float], beds: int, dining: bool
+) -> None:
+    """ARCH-177: an upstairs bathroom could be 26.7 sq m, because both floors were the same size."""
+    b = house(w, d, sb, beds)
+    opts = generate(with_dining(b) if dining else b, n=3)
+    assert len(opts) == 3
+    for o in opts:
+        for f in o.floors:
+            for r in f.rooms:
+                assert f.clear(r.rect).area <= 2 * r.target_area_m2, (o.id, r.id)
+
+
+def test_smaller_upper_floor_keeps_the_stairs_and_gets_a_terrace_with_a_door() -> None:
+    opts = small_upstairs()
+    assert opts
+    for o in opts:
+        ground, upper = o.floors
+        assert ground.terrace is None and upper.terrace is not None
+        assert ground.footprint.contains(upper.footprint) and ground.footprint.contains(upper.terrace)
+        assert upper.terrace.area == pytest.approx(ground.footprint.area - upper.footprint.area)
+        assert ground.stair == upper.stair  # also when the layout is mirrored
+        doors = [x for x in openings(upper) if x.id == "F1-Terrace-D"]
+        assert len(doors) == 1 and upper.corridor
+        assert upper.corridor.y < doors[0].y < upper.corridor.y + upper.corridor.d
+        edges = (upper.terrace.x, upper.terrace.x + upper.terrace.w)
+        assert min(abs(doors[0].x - e) for e in edges) < 1e-6  # on the wall the terrace touches
+        assert "Terrace" in plan_svg(o, 1) and "Terrace" not in plan_svg(o, 0)
+
+
+def test_the_slab_covers_the_rooms_under_the_terrace() -> None:
+    opts = small_upstairs()
+    assert opts
+    o = opts[0]
+    q = compute(o)
+    assert q.get("slab_area").qty == pytest.approx(q.get("built_up_area").qty, abs=0.01)
+    slab = next(x for x in build(o).by_type("IfcSlab") if x.Name == "Floor slab 1")
+    profile = slab.Representation.Representations[0].Items[0].SweptArea
+    points = (
+        [tuple(c) for c in profile.OuterCurve.Points.CoordList]
+        if hasattr(profile.OuterCurve.Points, "CoordList")
+        else [tuple(c.Coordinates) for c in profile.OuterCurve.Points]
+    )
+    assert max(x[0] for x in points) == pytest.approx(o.floors[0].footprint.w, abs=1e-3)
