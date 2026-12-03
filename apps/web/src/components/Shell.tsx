@@ -22,17 +22,22 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen">
       <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
           <Link href="/projects" className="font-semibold">
             ArchMind
           </Link>
           {me && (
-            <div className="flex items-center gap-3 text-sm text-stone-600">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-stone-600">
               <UnitPicker />
               {me.role === "admin" && (
-                <Link href="/settings" className="hover:underline">
-                  Settings
-                </Link>
+                <>
+                  <Link href="/pilot" className="hover:underline">
+                    Pilot feedback
+                  </Link>
+                  <Link href="/settings" className="hover:underline">
+                    Settings
+                  </Link>
+                </>
               )}
               <span data-testid="whoami">
                 {me.name} · {me.role.replace("_", " ")}
