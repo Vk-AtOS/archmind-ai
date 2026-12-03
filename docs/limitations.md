@@ -17,6 +17,7 @@ In short: ArchMind makes first-draft, concept-level house layouts with basic rul
 | Fixed building choices for every market: 3.0 m storey, 230 mm outer wall, 115 mm partition, 150 mm slab, stairs as two equal flights with a landing. | `geometry.py`, `stairs.py`. |
 | The generator can return fewer than three options, or none. When none pass, the API answers with an error asking for a larger plot or fewer rooms. | `generate()` in `layout.py`; `routers/projects.py`. |
 | Input is a typed form. No PDF, DXF, DWG or customer IFC import. No edit by prompt. | ADR-021. |
+| Edits move whole straight walls between the rectangles of the plan, by typed distance (form or API). A wall that has different rooms at its two ends, a room under 900 mm clear, a wall outside the plot or an upper floor wider than the one below is refused. A saved interior is not carried to an edited revision. An edit that breaks a rule is applied and the failing check is shown, so an edited option can fail checks. | `apps/api/archmind/design/edits/`; `docs/edit-engine.md`; `apps/api/tests/test_edits.py`. |
 
 ## 2. Plot sizes and rooms
 
