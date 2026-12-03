@@ -12,7 +12,7 @@ from typing import Literal, Self
 from pydantic import BaseModel, Field, model_validator
 
 from archmind.design.brief import DEFAULT_AREA, DesignBrief
-from archmind.design.geometry import EPS, EXT_THICKNESS, INT_THICKNESS, Rect
+from archmind.design.geometry import EPS, EXT_THICKNESS, GRID_DP, INT_THICKNESS, Rect
 from archmind.design.rules import RulePack, load_pack
 from archmind.design.stairs import stair_size
 
@@ -74,8 +74,8 @@ def _terrace(below: Rect, fp: Rect) -> Rect | None:
     if max(left, right) < 0.01:
         return None
     if left > right:
-        return Rect(x=below.x, y=below.y, w=round(left, 2), d=below.d)
-    return Rect(x=round(fp.x + fp.w, 2), y=below.y, w=round(right, 2), d=below.d)
+        return Rect(x=below.x, y=below.y, w=round(left, GRID_DP), d=below.d)
+    return Rect(x=round(fp.x + fp.w, GRID_DP), y=below.y, w=round(right, GRID_DP), d=below.d)
 
 
 class LayoutOption(BaseModel):

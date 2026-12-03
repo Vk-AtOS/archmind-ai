@@ -102,6 +102,11 @@ class DesignOption(Base):
     score: Mapped[float]
     generator_version: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # Revisions (ARCH-200): an edit never changes an option, it adds a child. All three are null on a
+    # generated option. Children are deleted with, or before, their parent (retention.py, demo.py).
+    parent_option_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("design_options.id"), index=True)
+    edit: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # the operation that produced this revision
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
 
 
 class AuditEvent(Base):
