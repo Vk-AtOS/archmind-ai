@@ -5,7 +5,7 @@ jurisdiction: AU
 kind: regulation
 publisher: Australian Building Codes Board
 source_title: NCC 2022 Housing Provisions, Parts 9.2 and 9.3 (fire separation of external walls; separating walls and floors)
-source_url: https://ncc.abcb.gov.au/editions/ncc-2022/adopted/housing-provisions/9-fire-safety/part-92-fire-separation-of-external-walls
+source_url: https://ncc.abcb.gov.au/editions/ncc-2022/adopted/housing-provisions/9-fire-safety/part-92-fire-separation-external-walls
 source_date: unknown
 retrieved: 2026-12-03
 licence: "Free to read online from the ABCB; copyright terms not checked; summarised, not copied"

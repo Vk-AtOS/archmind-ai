@@ -5,7 +5,7 @@ jurisdiction: US
 kind: standard
 publisher: International Code Council
 source_title: 2021 International Residential Code, sections R304 and R305, as shown in a Connecticut code page on UpCodes
-source_url: https://up.codes/viewer/connecticut/ct-residential-code-2022
+source_url: https://codes.iccsafe.org/content/IRC2021P1
 source_date: 2021-01-01
 retrieved: 2026-12-03
 licence: "ICC copyright; summarised, not copied"
@@ -15,7 +15,7 @@ topics: [room-size, ceiling-height, habitable-rooms, residential, model-code]
 ---
 
 ## What it covers
-The International Residential Code (IRC) sets minimum habitable room size and ceiling height for houses and townhouses. The IRC is a model code. States and cities adopt different editions, with amendments, so figures on a site may differ. The ICC viewer returned an access error, so the primary text was not opened. The figures here come from a third-party page that reproduces the 2021 IRC inside a Connecticut code. The URL above is approximate and should be rechecked.
+The International Residential Code (IRC) sets minimum habitable room size and ceiling height for houses and townhouses. The IRC is a model code. States and cities adopt different editions, with amendments, so figures on a site may differ. The ICC viewer returned an access error, so the primary text was not opened. The figures here come from a third-party page that reproduces the 2021 IRC inside a Connecticut code. The URL above is the ICC viewer, which returned an access error.
 
 ## Key points
 - A habitable room needs at least 70 square feet of floor area. Kitchens are excepted (R304.1).

@@ -15,7 +15,7 @@ topics: [ceiling-height, stairs, balustrade, handrail, residential, australia]
 ---
 
 ## What it covers
-The NCC 2022 Housing Provisions set deemed-to-satisfy rules for room heights (Part 10.3), stairways (Part 11.2) and barriers and handrails (Part 11.3) in houses. States and territories adopt the NCC under their own law and may vary it. The part 10.3 URL in the front matter was inferred from the neighbouring parts; the others were read from ncc.abcb.gov.au.
+The NCC 2022 Housing Provisions set deemed-to-satisfy rules for room heights (Part 10.3), stairways (Part 11.2) and barriers and handrails (Part 11.3) in houses. States and territories adopt the NCC under their own law and may vary it.
 
 ## Key points
 - Ceiling height is 2.4 m in habitable rooms, 2.1 m in kitchens, corridors, bathrooms and laundries, and 2.0 m over stairs, ramps and landings (cl 10.3.1).

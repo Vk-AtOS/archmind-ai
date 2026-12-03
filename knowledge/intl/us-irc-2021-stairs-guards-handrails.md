@@ -5,7 +5,7 @@ jurisdiction: US
 kind: standard
 publisher: International Code Council
 source_title: 2021 IRC Plan Review presentation (third party, hosted by ICC), sections R311 and R312
-source_url: https://www.iccsafe.org/
+source_url: https://codes.iccsafe.org/content/IRC2021P1
 source_date: 2021-01-01
 retrieved: 2026-12-03
 licence: "ICC copyright; summarised, not copied"
@@ -15,7 +15,7 @@ topics: [stairs, handrails, guards, hallway, residential, model-code]
 ---
 
 ## What it covers
-IRC sections R311 (means of egress, stairs) and R312 (guards) set stair and fall-protection dimensions for houses. The IRC is a model code. States and cities adopt different editions with amendments. The ICC code text was not opened (access error). The figures come from a third-party 2021 plan-review slide deck. The URL above is only the ICC site root, because the deck's exact address was not recorded.
+IRC sections R311 (means of egress, stairs) and R312 (guards) set stair and fall-protection dimensions for houses. The IRC is a model code. States and cities adopt different editions with amendments. The ICC code text was not opened (access error). The figures come from a third-party 2021 plan-review slide deck. The URL above is the ICC viewer, which returned an access error; the deck address was not recorded.
 
 ## Key points
 - Hallways are at least 3 feet wide (R311.6).
