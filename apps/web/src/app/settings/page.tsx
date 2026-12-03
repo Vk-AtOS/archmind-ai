@@ -5,8 +5,22 @@ import { useEffect, useState } from "react";
 import { RateUpload } from "@/components/RateTables";
 import Shell from "@/components/Shell";
 import { api, errorText } from "@/lib/api";
+import { can, useMe } from "@/lib/roles";
 
+// Admin only: the opt-in needs manage_users and the rate tables manage_rates, which the API gives to admins.
 export default function Settings() {
+  const me = useMe();
+  if (me && !(can(me.role, "manage_users") && can(me.role, "manage_rates")))
+    return (
+      <Shell>
+        <h1 className="text-xl font-semibold">Not allowed</h1>
+        <p className="mt-2 text-sm text-stone-600">Only an administrator can change organisation settings.</p>
+      </Shell>
+    );
+  return <Shell>{me ? <SettingsData /> : null}</Shell>;
+}
+
+function SettingsData() {
   const [optIn, setOptIn] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<{ generator_version: string; ratings: number; averages: Record<string, number> }[]>([]);
@@ -29,7 +43,7 @@ export default function Settings() {
   }
 
   return (
-    <Shell>
+    <>
       <h1 className="mb-4 text-xl font-semibold">Organisation settings</h1>
       <section className="card max-w-2xl">
         <h2 className="font-medium">Actual build costs</h2>
@@ -85,6 +99,6 @@ export default function Settings() {
           </table>
         )}
       </section>
-    </Shell>
+    </>
   );
 }

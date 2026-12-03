@@ -60,5 +60,9 @@ class DesignBrief(BaseModel):
         # ponytail: 75% net-to-gross assumption; replace with measured circulation once layouts are rated.
         capacity = self.buildable_width * self.buildable_depth * self.floors * 0.75
         if wanted > capacity:
-            raise ValueError(f"rooms need about {wanted:.0f} m2 but the plot allows about {capacity:.0f} m2")
+            raise ValueError(
+                f"rooms need about {wanted:.0f} m2 but the plot allows about {capacity:.0f} m2 inside the "
+                "setbacks: reduce the bedrooms or bathrooms, untick the dining room, reduce the setbacks, "
+                "or enlarge the plot"
+            )
         return self
