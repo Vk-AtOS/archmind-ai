@@ -1,6 +1,6 @@
 ---
 id: in-ens-2018-openable-area-and-glass-vlt
-title: Eco Niwas Samhita 2018: openable window area and glass light transmittance
+title: "Eco Niwas Samhita 2018: openable window area and glass light transmittance"
 jurisdiction: IN
 kind: standard
 publisher: Bureau of Energy Efficiency

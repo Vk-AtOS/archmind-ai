@@ -1,6 +1,6 @@
 ---
 id: in-mbbl-2016-solar-water-heating-and-pv
-title: Model Building Bye-Laws 2016: solar water heating and rooftop solar for houses
+title: "Model Building Bye-Laws 2016: solar water heating and rooftop solar for houses"
 jurisdiction: IN
 kind: guideline
 publisher: Town and Country Planning Organisation, Ministry of Housing and Urban Affairs

@@ -1,6 +1,6 @@
 ---
 id: in-accessibility-doors-and-corridors
-title: Accessibility guidelines 2021: door clear width, thresholds and accessible route width
+title: "Accessibility guidelines 2021: door clear width, thresholds and accessible route width"
 jurisdiction: IN
 kind: guideline
 publisher: Ministry of Housing and Urban Affairs, with IIT Roorkee and NIUA

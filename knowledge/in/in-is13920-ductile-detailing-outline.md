@@ -1,10 +1,10 @@
 ---
 id: in-is13920-ductile-detailing-outline
-title: IS 13920 ductile detailing for RC frames: outline and where it applies
+title: "IS 13920 ductile detailing for RC frames: outline and where it applies"
 jurisdiction: IN
 kind: standard
 publisher: Bureau of Indian Standards
-source_title: IS 13920: 1993, Ductile Detailing of Reinforced Concrete Structures Subjected to Seismic Forces, Code of Practice (with Amendments 1 and 2)
+source_title: "IS 13920: 1993, Ductile Detailing of Reinforced Concrete Structures Subjected to Seismic Forces, Code of Practice (with Amendments 1 and 2)"
 source_url: https://law.resource.org/pub/in/bis/S03/is.13920.1993.pdf
 source_date: 1993-01-01
 retrieved: 2026-12-03

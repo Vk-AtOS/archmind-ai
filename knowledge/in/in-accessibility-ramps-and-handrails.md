@@ -1,6 +1,6 @@
 ---
 id: in-accessibility-ramps-and-handrails
-title: Accessibility guidelines 2021: ramp gradient, width, landings and handrails
+title: "Accessibility guidelines 2021: ramp gradient, width, landings and handrails"
 jurisdiction: IN
 kind: guideline
 publisher: Ministry of Housing and Urban Affairs, with IIT Roorkee and NIUA

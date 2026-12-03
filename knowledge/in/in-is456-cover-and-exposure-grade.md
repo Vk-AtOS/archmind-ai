@@ -4,7 +4,7 @@ title: IS 456 concrete exposure classes, minimum grade and nominal cover
 jurisdiction: IN
 kind: standard
 publisher: Bureau of Indian Standards
-source_title: IS 456: 2000, Plain and Reinforced Concrete, Code of Practice (Fourth Revision)
+source_title: "IS 456: 2000, Plain and Reinforced Concrete, Code of Practice (Fourth Revision)"
 source_url: https://law.resource.org/pub/in/bis/S03/is.456.2000.pdf
 source_date: 2000-01-01
 retrieved: 2026-12-03

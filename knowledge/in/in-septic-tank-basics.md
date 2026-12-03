@@ -4,7 +4,7 @@ title: Septic tank size and siting basics for a house (IS 2470 and model bye-law
 jurisdiction: IN
 kind: standard
 publisher: Bureau of Indian Standards; Town and Country Planning Organisation
-source_title: IS 2470 (Part 1): 1985 Installation of Septic Tanks; Model Building Bye-Laws 2016, clause 4.15
+source_title: "IS 2470 (Part 1): 1985 Installation of Septic Tanks; Model Building Bye-Laws 2016, clause 4.15"
 source_url: https://law.resource.org/pub/in/bis/S03/is.2470.1.1985.pdf
 source_date: 1985-01-01
 retrieved: 2026-12-03

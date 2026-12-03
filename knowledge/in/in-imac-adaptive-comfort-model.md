@@ -1,10 +1,10 @@
 ---
 id: in-imac-adaptive-comfort-model
-title: India Model for Adaptive Comfort (IMAC): comfort temperature equations
+title: "India Model for Adaptive Comfort (IMAC): comfort temperature equations"
 jurisdiction: IN
 kind: guideline
 publisher: CEPT University (presented by Rajan Rawal at the Asia Clean Energy Forum)
-source_title: Adaptive Thermal Comfort: Practices and Policies, Deep Dive Workshop on Cooling, Asia Clean Energy Forum, 5 June 2018
+source_title: "Adaptive Thermal Comfort: Practices and Policies, Deep Dive Workshop on Cooling, Asia Clean Energy Forum, 5 June 2018"
 source_url: https://asiacleanenergyforum.adb.org/wp-content/uploads/2018/06/Rajan-Rawal-Adaptive-Thermal-Comfort_-Practices-and-Policies.pdf
 source_date: 2018-06-05
 retrieved: 2026-12-03

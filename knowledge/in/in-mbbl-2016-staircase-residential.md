@@ -1,6 +1,6 @@
 ---
 id: in-mbbl-2016-staircase-residential
-title: Model Building Bye-Laws 2016: staircase width, tread, riser and headroom
+title: "Model Building Bye-Laws 2016: staircase width, tread, riser and headroom"
 jurisdiction: IN
 kind: guideline
 publisher: Town and Country Planning Organisation, Ministry of Housing and Urban Affairs

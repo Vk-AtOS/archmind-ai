@@ -1,6 +1,6 @@
 ---
 id: in-mbbl-2016-fire-safety-scope-low-rise
-title: Fire safety for houses: where the model bye-laws and Karnataka rules start to apply
+title: "Fire safety for houses: where the model bye-laws and Karnataka rules start to apply"
 jurisdiction: IN
 kind: guideline
 publisher: Town and Country Planning Organisation, Ministry of Housing and Urban Affairs

@@ -1,10 +1,10 @@
 ---
 id: in-is4326-lintel-and-roof-bands
-title: IS 4326 horizontal bands for masonry houses: lintel, roof and plinth bands
+title: "IS 4326 horizontal bands for masonry houses: lintel, roof and plinth bands"
 jurisdiction: IN
 kind: standard
 publisher: Bureau of Indian Standards
-source_title: IS 4326: 1993, Earthquake Resistant Design and Construction of Buildings, Code of Practice (Second Revision)
+source_title: "IS 4326: 1993, Earthquake Resistant Design and Construction of Buildings, Code of Practice (Second Revision)"
 source_url: https://law.resource.org/pub/in/bis/S03/is.4326.1993.pdf
 source_date: 1993-01-01
 retrieved: 2026-12-03

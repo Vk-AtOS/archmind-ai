@@ -4,7 +4,7 @@ title: Bengaluru earthquake zone in IS 1893 (2002 and 2025 editions) and the 202
 jurisdiction: IN
 kind: standard
 publisher: Bureau of Indian Standards
-source_title: IS 1893 (Part 1): 2002, Criteria for Earthquake Resistant Design of Structures; IS 1893 (Part 1): 2025, Design Earthquake Hazard and Criteria (Seventh Revision)
+source_title: "IS 1893 (Part 1): 2002, Criteria for Earthquake Resistant Design of Structures; IS 1893 (Part 1): 2025, Design Earthquake Hazard and Criteria (Seventh Revision)"
 source_url: https://law.resource.org/pub/in/bis/S03/is.1893.1.2002.pdf
 source_date: 2002-01-01
 retrieved: 2026-12-03

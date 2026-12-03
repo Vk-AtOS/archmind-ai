@@ -1,6 +1,6 @@
 ---
 id: in-mbbl-2016-light-ventilation-openings
-title: Model Building Bye-Laws 2016: window area for light and ventilation
+title: "Model Building Bye-Laws 2016: window area for light and ventilation"
 jurisdiction: IN
 kind: guideline
 publisher: Town and Country Planning Organisation, Ministry of Housing and Urban Affairs

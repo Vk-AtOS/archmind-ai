@@ -1,10 +1,10 @@
 ---
 id: in-is875-imposed-and-wind-loads-for-houses
-title: IS 875 design loads for houses: floor imposed loads and Bengaluru basic wind speed
+title: "IS 875 design loads for houses: floor imposed loads and Bengaluru basic wind speed"
 jurisdiction: IN
 kind: standard
 publisher: Bureau of Indian Standards
-source_title: IS 875 (Part 2): 1987 Imposed Loads, and IS 875 (Part 3): 1987 Wind Loads, Code of Practice for Design Loads (Other than Earthquake)
+source_title: "IS 875 (Part 2): 1987 Imposed Loads, and IS 875 (Part 3): 1987 Wind Loads, Code of Practice for Design Loads (Other than Earthquake)"
 source_url: https://law.resource.org/pub/in/bis/S03/is.875.2.1987.pdf
 source_date: 1987-01-01
 retrieved: 2026-12-03

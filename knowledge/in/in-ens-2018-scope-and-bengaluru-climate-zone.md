@@ -1,6 +1,6 @@
 ---
 id: in-ens-2018-scope-and-bengaluru-climate-zone
-title: Eco Niwas Samhita 2018: what it covers and Bengaluru's climate zone
+title: "Eco Niwas Samhita 2018: what it covers and Bengaluru's climate zone"
 jurisdiction: IN
 kind: regulation
 publisher: Bureau of Energy Efficiency

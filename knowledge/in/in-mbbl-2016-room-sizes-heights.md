@@ -1,6 +1,6 @@
 ---
 id: in-mbbl-2016-room-sizes-heights
-title: Model Building Bye-Laws 2016: room sizes and heights for dwellings
+title: "Model Building Bye-Laws 2016: room sizes and heights for dwellings"
 jurisdiction: IN
 kind: guideline
 publisher: Town and Country Planning Organisation, Ministry of Housing and Urban Affairs
