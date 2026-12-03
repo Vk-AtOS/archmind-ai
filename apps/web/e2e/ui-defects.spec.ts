@@ -13,3 +13,25 @@ test("report summary reads as sentences: one full stop, no '..'", async ({ page 
   await expect(summary).toContainText("Not checked by an architect. Indicative cost");
   await expect(summary).not.toContainText("..");
 });
+
+test("phone width: tables scroll inside their card, the page does not, and columns have a gap", async ({ page }) => {
+  await signIn(page);
+  const optionUrl = await projectWithOptions(page, "phone");
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const url of [optionUrl, `${optionUrl}/report`]) {
+    await page.goto(url);
+    await expect(page.getByText("Rule checks").or(page.getByRole("heading", { name: "Checks" })).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(390);
+    // The result word sits clear of the measured / limit figures before it.
+    const row = page.locator("tr", { hasText: "setback.front.min" }).first();
+    const gap = await row.evaluate((tr) => {
+      const text = (c: Element) => {
+        const r = document.createRange();
+        r.selectNodeContents(c);
+        return r.getBoundingClientRect(); // the text itself, not the padded cell
+      };
+      return text(tr.children[3]).left - text(tr.children[2]).right;
+    });
+    expect(gap, url).toBeGreaterThanOrEqual(8);
+  }
+});

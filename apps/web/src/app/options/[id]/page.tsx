@@ -165,7 +165,8 @@ export default function OptionPage() {
         <section className="card">
           <h2 className="mb-1 font-medium">Estimate</h2>
           <p className="mb-3 text-xs text-amber-700">{est.label}. Rates: {est.rate_label}. {est.warnings.join(" ")}</p>
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="tbl-gap w-full text-sm">
             <tbody>
               {est.lines.map((l) => (
                 <tr key={l.item_id} className="border-b border-stone-100">
@@ -185,6 +186,7 @@ export default function OptionPage() {
               </tr>
             </tbody>
           </table>
+          </div>
           <p className="mt-3 text-xs text-stone-500">Excludes: {est.exclusions.join(", ")}.</p>
         </section>
 
@@ -194,7 +196,8 @@ export default function OptionPage() {
 
         <section className="card">
           <h2 className="mb-3 font-medium">Rooms</h2>
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="tbl-gap w-full text-sm">
             <thead className="text-left text-xs text-stone-500">
               <tr>
                 <th>Floor</th>
@@ -216,11 +219,13 @@ export default function OptionPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </section>
 
         <section className="card">
           <h2 className="mb-3 font-medium">Quantities</h2>
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="tbl-gap w-full text-sm">
             <tbody>
               {opt.quantities.lines.map((q) => (
                 <tr key={q.item_id} className="border-b border-stone-100" title={q.method}>
@@ -232,13 +237,14 @@ export default function OptionPage() {
               ))}
             </tbody>
           </table>
+          </div>
           <p className="mt-2 text-xs text-stone-500">Hover a row for its calculation method.</p>
         </section>
 
         <section className="card">
           <h2 className="mb-3 font-medium">Checks</h2>
           <div className="max-h-80 overflow-auto">
-            <table className="w-full text-sm">
+            <table className="tbl-gap w-full text-sm">
               <tbody>
                 {opt.checks.map((c, i) => (
                   <tr key={i} className="border-b border-stone-100">
