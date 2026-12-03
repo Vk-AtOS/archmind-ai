@@ -1,0 +1,17 @@
+{
+  // Fail on high or critical advisories in production dependencies (ARCH-97, ARCH-120).
+  // Every allowlist entry needs a note and an expiry; an expired entry fails the build again.
+  // Dispositions are explained in docs/supply-chain.md.
+  "high": true,
+  "skip-dev": true,
+  "report-type": "important",
+  "allowlist": [
+    {
+      "GHSA-7mvr-c777-76hp": {
+        "active": true,
+        "notes": "playwright is a test-only tool (downloads a browser in CI), not shipped. Upgrade is blocked by the Chromium pin noted in ci.yml.",
+        "expiry": "2027-03-31"
+      }
+    }
+  ]
+}

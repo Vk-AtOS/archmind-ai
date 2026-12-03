@@ -5,6 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from archmind.cli import create_admin
+from archmind.design.layout import LayoutOption
+from archmind.design.walls import openings, walls
 
 PW = "correct-horse-battery"
 BRIEF = {
@@ -246,3 +248,16 @@ def test_project_uses_the_chosen_rule_pack(client: TestClient) -> None:
     b = a.post(f"/api/v1/projects/{pr['id']}/briefs", json=BRIEF).json()
     opt = a.get(f"/api/v1/options/{b['options'][0]['id']}").json()
     assert opt["layout"]["rule_pack"] == pack and opt["rule_note"] == pr["rule_note"]
+
+
+def test_option_sends_the_walls_and_openings_the_plan_uses(client: TestClient) -> None:
+    """ARCH-179: the 3D view made up its own walls, with no corridor, doors or windows."""
+    a, _ = org_admin(client)
+    pr = a.post("/api/v1/projects", json={"name": "3D"}).json()
+    option = a.post(f"/api/v1/projects/{pr['id']}/briefs", json=BRIEF).json()["options"][0]
+    opt = a.get(f"/api/v1/options/{option['id']}").json()
+    layout = LayoutOption.model_validate(opt["layout"])
+    want = [w for f in layout.floors for w in walls(f)]
+    assert [(w["id"], w["thickness"]) for w in opt["walls"]] == [(w.id, w.thickness) for w in want]
+    assert {w["thickness"] for w in opt["walls"]} == {0.23, 0.115}
+    assert [o["id"] for o in opt["openings"]] == [o.id for f in layout.floors for o in openings(f)]
