@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { api, errorText } from "@/lib/api";
-import type { Me } from "@/lib/types";
+import { can, useMe } from "@/lib/roles";
 
 const CRITERIA = [
   ["usability", "Usability"],
@@ -14,16 +14,14 @@ const CRITERIA = [
 ] as const;
 type Key = (typeof CRITERIA)[number][0];
 type Rating = Record<Key, number> & { comment: string; rater_id: string };
-const RATERS = ["admin", "project_manager", "reviewer"];
 
 export default function RateLayout({ optionId }: { optionId: string }) {
-  const [me, setMe] = useState<Me | null>(null);
+  const me = useMe();
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api<Me>("/me").then(setMe, () => undefined);
     api<Rating[]>(`/options/${optionId}/ratings`).then(setRatings, () => undefined);
   }, [optionId]);
 
@@ -63,7 +61,7 @@ export default function RateLayout({ optionId }: { optionId: string }) {
           ))}
         </ul>
       )}
-      {me && RATERS.includes(me.role) ? (
+      {me && can(me.role, "rate_layout") ? (
         <form onSubmit={save} key={mine ? "has" : "none"}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {CRITERIA.map(([k, label]) => (

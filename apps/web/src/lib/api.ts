@@ -28,6 +28,9 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return r.status === 204 ? (undefined as T) : r.json();
 }
 
+/** A page's record is missing: unknown id (404) or an id that is not even in the right format (422). */
+export const isNotFound = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 422);
+
 /** Human-readable message from an API error, including FastAPI field errors. */
 export function errorText(e: unknown): string {
   if (e instanceof ApiError && Array.isArray(e.detail)) {

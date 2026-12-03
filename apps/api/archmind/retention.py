@@ -138,7 +138,7 @@ def delete_project(
 
 
 def last_activity(db: Session, pr: Project) -> datetime:
-    """Newest of: project creation, a brief, a rating, an actual cost or an interior save."""
+    """Newest of: project creation, a brief, an edit, a rating, an actual cost or an interior save."""
     opts = _option_ids(db, pr.id)
     stamps: list[datetime | None] = [pr.created_at]
     stamps.append(db.scalar(select(func.max(Brief.created_at)).where(Brief.project_id == pr.id)))
@@ -147,6 +147,7 @@ def last_activity(db: Session, pr: Project) -> datetime:
             (LayoutRating.at, LayoutRating.option_id),
             (ActualCost.at, ActualCost.option_id),
             (OptionInterior.updated_at, OptionInterior.option_id),
+            (DesignOption.created_at, DesignOption.id),  # an edit adds a revision (ARCH-200)
         ):
             stamps.append(db.scalar(select(func.max(col)).where(ids.in_(opts))))
     return max(s for s in stamps if s is not None)

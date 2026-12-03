@@ -5,7 +5,8 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { api, errorText, trackEvent } from "@/lib/api";
+import NotFound from "@/components/NotFound";
+import { api, errorText, isNotFound, trackEvent } from "@/lib/api";
 import { recordExport } from "@/lib/csv";
 import UnitPicker from "@/components/UnitPicker";
 import { money, type OptionDetail } from "@/lib/types";
@@ -15,12 +16,14 @@ export default function Report() {
   const { id } = useParams<{ id: string }>();
   const [opt, setOpt] = useState<OptionDetail | null>(null);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   const unit = useUnit();
 
   useEffect(() => {
-    api<OptionDetail>(`/options/${id}`).then(setOpt, (e) => setError(errorText(e)));
+    api<OptionDetail>(`/options/${id}`).then(setOpt, (e) => (isNotFound(e) ? setMissing(true) : setError(errorText(e))));
   }, [id]);
 
+  if (missing) return <NotFound what="Option" />;
   if (error) return <p role="alert" className="p-8 text-sm text-red-700">{error}</p>;
   if (!opt) return <p className="p-8 text-sm text-stone-500">Loading…</p>;
 
@@ -40,7 +43,7 @@ export default function Report() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl bg-white p-8 text-sm print:p-0">
+    <main className="mx-auto max-w-4xl bg-white p-4 text-sm sm:p-8 print:p-0">
       <div className="mb-6 flex items-start justify-between print:hidden">
         <button onClick={() => history.back()} className="btn-secondary">
           ← Back
@@ -79,7 +82,8 @@ export default function Report() {
 
       <section className="mb-6 break-inside-avoid">
         <h2 className="mb-2 text-lg font-medium">Room schedule</h2>
-        <table className="w-full">
+        <div className="overflow-x-auto print:overflow-visible">
+        <table className="tbl-gap w-full">
           <thead className="text-left text-xs text-stone-500">
             <tr>
               <th>Floor</th>
@@ -101,12 +105,14 @@ export default function Report() {
             ))}
           </tbody>
         </table>
+        </div>
       </section>
 
       <section className="mb-6 break-inside-avoid">
         <h2 className="mb-2 text-lg font-medium">Indicative estimate</h2>
         <p className="mb-2 text-xs text-amber-700">{est.warnings.join(" ")}</p>
-        <table className="w-full">
+        <div className="overflow-x-auto print:overflow-visible">
+        <table className="tbl-gap w-full">
           <tbody>
             {est.lines.map((l) => (
               <tr key={l.item_id} className="border-b border-stone-200">
@@ -126,12 +132,14 @@ export default function Report() {
             </tr>
           </tbody>
         </table>
+        </div>
         <p className="mt-2 text-xs text-stone-500">Excludes: {est.exclusions.join(", ")}.</p>
       </section>
 
       <section className="mb-6 break-inside-avoid">
         <h2 className="mb-2 text-lg font-medium">Quantities and methods</h2>
-        <table className="w-full">
+        <div className="overflow-x-auto print:overflow-visible">
+        <table className="tbl-gap w-full">
           <tbody>
             {opt.quantities.lines.map((q) => (
               <tr key={q.item_id} className="border-b border-stone-200">
@@ -144,6 +152,7 @@ export default function Report() {
             ))}
           </tbody>
         </table>
+        </div>
       </section>
 
       <section className="break-inside-avoid">
@@ -151,7 +160,8 @@ export default function Report() {
         <p className="mb-2 text-sm" data-testid="rule-note">
           {opt.rule_note}
         </p>
-        <table className="w-full">
+        <div className="overflow-x-auto print:overflow-visible">
+        <table className="tbl-gap w-full">
           <tbody>
             {opt.checks.map((c, i) => (
               <tr key={i} className="border-b border-stone-200">
@@ -164,6 +174,7 @@ export default function Report() {
             ))}
           </tbody>
         </table>
+        </div>
       </section>
     </main>
   );

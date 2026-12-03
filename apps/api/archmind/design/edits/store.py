@@ -103,9 +103,7 @@ def apply(db: Session, p: Principal, option: DesignOption, op: EditOp) -> ApplyR
         try:
             b, rows = create_brief_revision(db, p, pr, new_brief)
         except NoLayout as e:
-            raise EditRefused(
-                "no_layout", "No layout fits that brief; enlarge the plot or reduce the rooms."
-            ) from e
+            raise EditRefused("no_layout", str(e)) from e
         for o, _ in rows:  # the edit that made them, for the record; there is no parent layout
             o.edit = op.model_dump(mode="json")
             o.created_by = p.user.id

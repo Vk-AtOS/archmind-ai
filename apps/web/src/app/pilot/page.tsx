@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import Shell from "@/components/Shell";
 import { api, errorText } from "@/lib/api";
-import type { Me } from "@/lib/types";
+import { can, useMe } from "@/lib/roles";
 
 type Feedback = {
   id: string;
@@ -20,14 +20,10 @@ type Count = { kind: string; count: number };
 
 // Admin only (ARCH-109): feedback and usage counts of your own organisation, with CSV downloads.
 export default function Pilot() {
-  const [me, setMe] = useState<Me | null>(null);
-
-  useEffect(() => {
-    api<Me>("/me").then(setMe, () => undefined);
-  }, []);
+  const me = useMe();
 
   // Non-admins get one line and no further requests (ARCH-194): the API would answer 403 anyway.
-  if (me && me.role !== "admin")
+  if (me && !can(me.role, "view_pilot"))
     return (
       <Shell>
         <h1 className="text-xl font-semibold">Not allowed</h1>

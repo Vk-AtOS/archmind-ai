@@ -13,6 +13,7 @@ from archmind.design.edits.shift import Report, edge_of, move_run, span_of
 from archmind.design.estimate import RateTable
 from archmind.design.layout import Floor, LayoutOption, Room, _score, generate
 from archmind.design.rules import RulePack
+from archmind.design.setbacks import explain_no_layout
 
 
 class OptionState(BaseModel):
@@ -114,7 +115,7 @@ def preview(
         new_brief = changed_brief(brief, op)
         layouts = generate(new_brief, n=3)
         if not layouts:
-            raise EditRefused("no_layout", "No layout fits that brief; enlarge the plot or reduce the rooms.")
+            raise EditRefused("no_layout", explain_no_layout(new_brief))
         alts = [
             Alternative(
                 layout=lo, diff=diff_analyses(option, before, lo, analyse(lo, new_brief, pack, rates))

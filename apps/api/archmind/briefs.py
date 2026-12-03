@@ -5,11 +5,10 @@ from sqlalchemy.orm import Session
 
 from archmind.design.brief import DesignBrief
 from archmind.design.layout import LayoutOption, generate
+from archmind.design.setbacks import explain_no_layout
 from archmind.events import record
 from archmind.models import Brief, DesignOption, Project
 from archmind.security import Principal, audit
-
-NO_LAYOUT = "no layout satisfies the rules for this brief; enlarge the plot or reduce rooms"
 
 
 class NoLayout(Exception):
@@ -23,7 +22,7 @@ def create_brief_revision(
     record usage. Flushes; the caller builds its response and commits."""
     layouts = generate(brief, n=3)
     if not layouts:
-        raise NoLayout(NO_LAYOUT)
+        raise NoLayout(explain_no_layout(brief))
     b = Brief(org_id=p.org_id, project_id=pr.id, data=brief.model_dump(), created_by=p.user.id)
     db.add(b)
     db.flush()
