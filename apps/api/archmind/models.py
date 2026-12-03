@@ -170,6 +170,56 @@ class LayoutRating(Base):
     at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class PilotFeedback(Base):
+    """Pilot feedback on a project (ARCH-109), optionally about one option and one area of the app.
+    Append-only. The comment is free text from the user and is made spreadsheet-safe on export."""
+
+    __tablename__ = "pilot_feedback"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_id)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    option_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("design_options.id"))
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    area: Mapped[str] = mapped_column(String(16))
+    would_use: Mapped[str] = mapped_column(String(16))
+    estimate_close: Mapped[str] = mapped_column(String(16))
+    comment: Mapped[str] = mapped_column(String(2000), default="")
+    app_version: Mapped[str] = mapped_column(String(20))
+    at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class UsageEvent(Base):
+    """First-party usage log of the main steps (ARCH-109). Ids and a fixed kind only: no free text,
+    no drawing contents, no personal data."""
+
+    __tablename__ = "usage_events"
+    __table_args__ = (Index("ix_usage_events_org_kind", "org_id", "kind"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_id)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"))
+    kind: Mapped[str] = mapped_column(String(24))
+    at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class IdempotencyKey(Base):
+    """Result of a non-repeatable write, kept so a retry with the same Idempotency-Key gets the first
+    response (ARCH-32). Scoped per organisation. The fingerprint is a hash of the request, so a key reused
+    for a different request is detected."""
+
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (UniqueConstraint("org_id", "key"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_id)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    key: Mapped[str] = mapped_column(String(200))
+    request_fingerprint: Mapped[str] = mapped_column(String(64))
+    response: Mapped[dict[str, Any]] = mapped_column(JSON)
+    status_code: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # The project the stored response belongs to (ARCH-195), so deleting the project removes it.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.id"), index=True)
+
+
 class OptionInterior(Base):
     """Saved interior design of an option (ARCH-156): finishes and placed items, one per option.
     revision guards against two people overwriting each other's edits."""

@@ -41,3 +41,8 @@ export function errorText(e: unknown): string {
   }
   return e instanceof Error ? e.message : String(e);
 }
+
+/** Record a first-party usage step (ARCH-109). Never blocks or breaks the page: failures are ignored. */
+export function trackEvent(kind: "checks_viewed" | "estimate_exported" | "report_exported", optionId: string): void {
+  api("/pilot/events", { method: "POST", body: { kind, option_id: optionId } }).catch(() => undefined);
+}
