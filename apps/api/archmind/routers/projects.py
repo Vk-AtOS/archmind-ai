@@ -183,7 +183,7 @@ def create_project(
     audit(db, "project.create", p.org_id, p.user.id, str(pr.id))
     out = _out(pr)
     if idem:
-        idem.save(db, out.model_dump(mode="json"))
+        idem.save(db, out.model_dump(mode="json"), pr.id)
     db.commit()
     return out
 
@@ -268,7 +268,7 @@ def create_brief(
         options=[_summary(o, lo, brief, rates) for o, lo in rows],
     )
     if idem:
-        idem.save(db, out.model_dump(mode="json"))
+        idem.save(db, out.model_dump(mode="json"), pr.id)
     db.commit()
     return out
 
