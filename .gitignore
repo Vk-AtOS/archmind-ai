@@ -7,5 +7,6 @@ node_modules/
 dist/
 .DS_Store
 fixtures/real/
+backups/
 sbom/
 .venv-sbom/

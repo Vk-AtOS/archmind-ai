@@ -23,10 +23,15 @@ test("brief to checked design with estimate and IFC", async ({ page }) => {
   await page.getByRole("button", { name: "Generate options" }).click();
   const cards = page.getByTestId("option-card");
   await expect(cards).toHaveCount(3);
-  await expect(cards.first()).toContainText("All checks pass");
+  // ARCH-193: the rules are provisional, so no green or bare "pass" summary
+  await expect(cards.first()).toContainText("Not checked by an architect");
+  await expect(cards.first()).not.toContainText("All checks pass");
+  await expect(cards.first().locator("[data-tone]")).not.toHaveAttribute("data-tone", "verified");
   await cards.first().click();
 
-  await expect(page.getByTestId("check-summary")).toContainText("All hard-rule checks pass");
+  await expect(page.getByTestId("check-summary")).toContainText("No problems found against the provisional rules");
+  await expect(page.getByTestId("check-summary")).not.toContainText("pass");
+  await expect(page.getByTestId("check-summary")).not.toHaveClass(/green/);
   await expect(page.getByTestId("estimate-total")).toContainText("₹");
   const plan = page.getByAltText("Plan of floor 0");
   await expect(plan).toBeVisible();
@@ -108,7 +113,8 @@ test("Bengaluru rules: chosen per project, limits shown on every page", async ({
   await page.getByLabel("Separate dining room").uncheck();
   await page.getByRole("button", { name: "Generate options" }).click();
   await page.getByTestId("option-card").first().click();
-  await expect(page.getByTestId("check-summary")).toContainText("All hard-rule checks pass");
+  await expect(page.getByTestId("check-summary")).toContainText("No problems found against the provisional rules");
+  await expect(page.getByTestId("check-summary")).toHaveAttribute("data-tone", "neutral");
   await expect(page.getByTestId("check-summary")).not.toContainText("unknown");
   await expect(page.getByTestId("rule-note")).toContainText("not yet checked by a local architect");
   await page.goto(`${page.url().replace(/\/$/, "")}/report`);

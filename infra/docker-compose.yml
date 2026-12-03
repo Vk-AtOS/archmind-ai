@@ -15,26 +15,19 @@ services:
       interval: 5s
       retries: 10
 
-  redis:
-    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
-    # No host port: only containers on the compose network reach it.
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      retries: 10
-
   api:
     build: ../apps/api
-    env_file: [../.env.example]
+    # Optional root .env (copy .env.example to create it); without one the dev defaults apply.
+    env_file:
+      - path: ../.env
+        required: false
     environment:
       ARCHMIND_DATABASE_URL: postgresql+psycopg://archmind:archmind@postgres:5432/archmind
-      ARCHMIND_REDIS_URL: redis://redis:6379/0
     ports: ["8000:8000"]
     depends_on:
       postgres: {condition: service_healthy}
-      redis: {condition: service_healthy}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/ready')"]
       interval: 5s
       retries: 10
 

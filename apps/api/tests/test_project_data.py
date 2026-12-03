@@ -172,6 +172,7 @@ def test_deletion_audit_event_survives_without_personal_data(client: TestClient)
         "files": 0,
         "feedback": 0,
         "usage_events": 2,  # brief_created and options_generated
+        "idempotency_keys": 0,
     }
     assert (
         NAME not in json.dumps(events)
