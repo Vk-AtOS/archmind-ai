@@ -36,3 +36,4 @@ Minimum sizes and heights for habitable rooms, kitchens, bathrooms and water clo
 ## Sources
 - Primary: Model Building Bye-Laws 2016, Town and Country Planning Organisation, Ministry of Urban Development (now Housing and Urban Affairs), Government of India. https://www.mohua.gov.in/static/uploads/2026/07/0e33558a9326c8a89f945cae00cc3647.pdf
 - Primary (comparison): BBMP Building Bye-laws 2003. https://site.bbmp.gov.in/PDF/Bangalore-Building-Byelaws-%202003.pdf (web archive copy)
+- Note: only the year (or month) of publication is known. The day in source_date is a placeholder.

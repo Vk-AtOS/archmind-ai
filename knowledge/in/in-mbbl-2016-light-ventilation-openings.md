@@ -36,3 +36,4 @@ How much window and ventilator area a room needs in the Model Building Bye-Laws 
 ## Sources
 - Primary: Model Building Bye-Laws 2016, Town and Country Planning Organisation, Government of India. https://www.mohua.gov.in/static/uploads/2026/07/0e33558a9326c8a89f945cae00cc3647.pdf
 - Primary (comparison): Eco-Niwas Samhita 2018, Bureau of Energy Efficiency; BBMP Building Bye-laws 2003.
+- Note: only the year (or month) of publication is known. The day in source_date is a placeholder.

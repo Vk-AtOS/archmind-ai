@@ -34,3 +34,4 @@ Where formal fire clearance starts for housing under the Model Building Bye-Laws
 ## Sources
 - Primary: Model Building Bye-Laws 2016, Chapter 11. https://www.mohua.gov.in/static/uploads/2026/07/0e33558a9326c8a89f945cae00cc3647.pdf
 - Primary: Karnataka Extraordinary Gazette, 5 January 2026, UDD 235 MNJ 2025(E). https://archive.org/download/in.gazette.karnataka_eo.2026-01-05.9676/9676.pdf
+- Note: only the year (or month) of publication is known. The day in source_date is a placeholder.

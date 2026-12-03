@@ -32,3 +32,4 @@ The model bye-laws' Chapter 10 provisions on solar assisted water heating and ro
 
 ## Sources
 - Primary: Model Building Bye-Laws 2016, Town and Country Planning Organisation, Government of India, Chapter 10. https://www.mohua.gov.in/static/uploads/2026/07/0e33558a9326c8a89f945cae00cc3647.pdf
+- Note: only the year (or month) of publication is known. The day in source_date is a placeholder.

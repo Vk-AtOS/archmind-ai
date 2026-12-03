@@ -34,3 +34,4 @@ The rainwater harvesting rules in Chapter 9 of the Model Building Bye-Laws 2016.
 
 ## Sources
 - Primary: Model Building Bye-Laws 2016, Town and Country Planning Organisation, Government of India, Chapter 9. https://www.mohua.gov.in/static/uploads/2026/07/0e33558a9326c8a89f945cae00cc3647.pdf
+- Note: only the year (or month) of publication is known. The day in source_date is a placeholder.
