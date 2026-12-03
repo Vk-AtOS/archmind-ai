@@ -17,6 +17,7 @@ from archmind.design.ifc import build
 from archmind.design.layout import LayoutOption, generate
 from archmind.design.quantities import Quantities, compute
 from archmind.design.rules import list_packs, load_pack
+from archmind.design.summary import PackStatus, Tone, check_summary, pack_status
 from archmind.design.units import Unit
 from archmind.design.walls import Opening, Wall, openings, walls
 from archmind.events import record
@@ -51,6 +52,7 @@ class ProjectOut(BaseModel):
     location: str
     rule_pack: str
     rule_note: str
+    rule_pack_status: PackStatus  # provisional until an architect has verified the pack
     rate_table: str
     created_at: str
 
@@ -61,6 +63,9 @@ class OptionSummary(BaseModel):
     score: float
     failed_checks: int
     unknown_checks: int
+    rule_pack_status: PackStatus
+    summary_tone: Tone  # verified only for a verified pack: clients must not pick their own style
+    summary_text: str
     built_up_m2: float
     estimate_total: float
     currency: str
@@ -81,6 +86,9 @@ class OptionDetail(BaseModel):
     walls: list[Wall]  # the same ones the plan and the IFC model use
     openings: list[Opening]
     rule_note: str  # what the rule pack does not cover
+    rule_pack_status: PackStatus
+    summary_tone: Tone
+    summary_text: str
     checks: list[CheckItem]
     quantities: Quantities
     estimate: Estimate
@@ -109,12 +117,17 @@ def _summary(o: DesignOption, layout: LayoutOption, brief: DesignBrief, rates: R
     checks = run_checks(layout, brief, load_pack(brief.rule_pack))
     q = compute(layout)
     est = estimate(q, rates)
+    fails, unknowns = sum(c.result == "fail" for c in checks), sum(c.result == "unknown" for c in checks)
+    s = check_summary(load_pack(brief.rule_pack), fails, unknowns)
     return OptionSummary(
         id=o.id,
         label=o.label,
         score=o.score,
-        failed_checks=sum(c.result == "fail" for c in checks),
-        unknown_checks=sum(c.result == "unknown" for c in checks),
+        failed_checks=fails,
+        unknown_checks=unknowns,
+        rule_pack_status=s.pack_status,
+        summary_tone=s.tone,
+        summary_text=s.text,
         built_up_m2=q.get("built_up_area").qty,
         estimate_total=est.total,
         currency=est.currency,
@@ -128,6 +141,7 @@ def _out(pr: Project) -> ProjectOut:
         location=pr.location,
         rule_pack=pr.rule_pack,
         rule_note=load_pack(pr.rule_pack).status_note,
+        rule_pack_status=pack_status(load_pack(pr.rule_pack)),
         rate_table=pr.rate_table,
         created_at=pr.created_at.isoformat(),
     )
@@ -169,7 +183,7 @@ def create_project(
     audit(db, "project.create", p.org_id, p.user.id, str(pr.id))
     out = _out(pr)
     if idem:
-        idem.save(db, out.model_dump(mode="json"))
+        idem.save(db, out.model_dump(mode="json"), pr.id)
     db.commit()
     return out
 
@@ -254,7 +268,7 @@ def create_brief(
         options=[_summary(o, lo, brief, rates) for o, lo in rows],
     )
     if idem:
-        idem.save(db, out.model_dump(mode="json"))
+        idem.save(db, out.model_dump(mode="json"), pr.id)
     db.commit()
     return out
 
@@ -286,6 +300,11 @@ def get_option(
     record(db, p, "option_opened", b.project_id)
     db.commit()
     q = compute(layout)
+    pack = load_pack(brief.rule_pack)
+    checks = run_checks(layout, brief, pack)
+    s = check_summary(
+        pack, sum(c.result == "fail" for c in checks), sum(c.result == "unknown" for c in checks)
+    )
     return OptionDetail(
         id=o.id,
         project_id=b.project_id,
@@ -293,8 +312,11 @@ def get_option(
         layout=layout,
         walls=[w for f in layout.floors for w in walls(f)],
         openings=[x for f in layout.floors for x in openings(f)],
-        rule_note=load_pack(brief.rule_pack).status_note,
-        checks=run_checks(layout, brief, load_pack(brief.rule_pack)),
+        rule_note=pack.status_note,
+        rule_pack_status=s.pack_status,
+        summary_tone=s.tone,
+        summary_text=s.text,
+        checks=checks,
         quantities=q,
         estimate=estimate(q, option_rates(db, o)),
         schedule=schedule(layout),
