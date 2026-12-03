@@ -8,6 +8,7 @@ import ActualCost from "@/components/ActualCost";
 import DemoGuide from "@/components/DemoGuide";
 import FeedbackButton from "@/components/FeedbackButton";
 import RateLayout from "@/components/RateLayout";
+import RevisionPanel from "@/components/RevisionPanel";
 import ThermalCard from "@/components/ThermalCard";
 import Shell from "@/components/Shell";
 import NotFound from "@/components/NotFound";
@@ -118,6 +119,8 @@ export default function OptionPage() {
       </div>
 
       <DemoGuide page="option" projectId={opt.project_id} />
+
+      <RevisionPanel opt={opt} />
 
       {notice && (
         <p role="alert" className="mb-4 text-sm text-red-700">

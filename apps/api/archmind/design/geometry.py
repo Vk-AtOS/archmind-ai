@@ -3,6 +3,9 @@
 from pydantic import BaseModel
 
 EPS = 1e-6
+# Edited layouts keep coordinates to 0.1 mm (ARCH-200). Walls and terraces used to be rounded to 1 cm,
+# which hid a 1 mm change; everything derived from a layout now rounds to this many decimal places.
+GRID_DP = 4
 EXT_THICKNESS = 0.23  # ponytail: one-brick external wall; make a rule-pack/spec value per market
 INT_THICKNESS = 0.115  # half-brick partition
 STOREY_HEIGHT = 3.0

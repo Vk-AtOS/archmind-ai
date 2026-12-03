@@ -13,6 +13,7 @@ from archmind.routers import (
     auth,
     costs,
     demo,
+    edits,
     exports,
     interiors,
     knowledge,
@@ -37,6 +38,7 @@ app.include_router(rates.router)
 app.include_router(interiors.router)
 app.include_router(pilot.router)
 app.include_router(exports.router)
+app.include_router(edits.router)
 app.include_router(knowledge.router)
 app.include_router(thermal.router)
 

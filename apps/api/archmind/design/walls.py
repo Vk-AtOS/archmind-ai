@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, computed_field
 
-from archmind.design.geometry import EXT_THICKNESS, INT_THICKNESS
+from archmind.design.geometry import EXT_THICKNESS, GRID_DP, INT_THICKNESS
 from archmind.design.geometry import STOREY_HEIGHT as STOREY_HEIGHT
 from archmind.design.layout import Floor
 
@@ -75,9 +75,9 @@ def _stair_mouth(floor: Floor) -> tuple[float, float, float] | None:
     if b - a < 1e-6:
         return None
     if abs(s.y - c.y - c.d) < 1e-6:
-        return round(s.y, 2), round(a, 2), round(b, 2)
+        return round(s.y, GRID_DP), round(a, GRID_DP), round(b, GRID_DP)
     if abs(s.y + s.d - c.y) < 1e-6:
-        return round(c.y, 2), round(a, 2), round(b, 2)
+        return round(c.y, GRID_DP), round(a, GRID_DP), round(b, GRID_DP)
     return None
 
 
@@ -96,9 +96,13 @@ def walls(floor: Floor) -> list[Wall]:
     lines: dict[tuple[str, float], list[tuple[float, float]]] = {}
     for r in rects + [fp]:
         for y in (r.y, r.y + r.d):
-            lines.setdefault(("h", round(y, 2)), []).append((round(r.x, 2), round(r.x + r.w, 2)))
+            lines.setdefault(("h", round(y, GRID_DP)), []).append(
+                (round(r.x, GRID_DP), round(r.x + r.w, GRID_DP))
+            )
         for x in (r.x, r.x + r.w):
-            lines.setdefault(("v", round(x, 2)), []).append((round(r.y, 2), round(r.y + r.d, 2)))
+            lines.setdefault(("v", round(x, GRID_DP)), []).append(
+                (round(r.y, GRID_DP), round(r.y + r.d, GRID_DP))
+            )
     out: list[Wall] = []
     for (axis, c), spans in sorted(lines.items()):
         pieces = _union(spans)
@@ -157,7 +161,7 @@ def openings(floor: Floor) -> list[Opening]:
                 floor=floor.level,
                 kind="door",
                 room_id=f"F{floor.level}-Terrace",
-                x=fp.x if t.x < fp.x else round(fp.x + fp.w, 2),
+                x=fp.x if t.x < fp.x else round(fp.x + fp.w, GRID_DP),
                 y=c.y + c.d / 2,
                 width=DOOR_W_DEFAULT,
                 horizontal=False,
