@@ -41,6 +41,7 @@ What moves:
 - An external wall flush with a wall on another floor moves with it only where it must: a lower wall moving
   in drags the upper wall in; an upper wall moving out drags the lower wall out. A lower wall moving out, or
   an upper wall moving in, leaves the other floor alone, so a terrace appears or changes.
+  A strip narrower than a door (0.9 m) is a ledge: it is drawn, but no door opens onto it (ARCH-203).
 - Windows, doors and closed sides are worked out again from the new rectangles, as on every load.
 
 `resize_room` sets a room's `width` (x) or `depth` (y) to `size_mm`, measured `clear` (between wall faces,

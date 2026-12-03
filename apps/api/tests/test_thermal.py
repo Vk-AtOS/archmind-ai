@@ -14,7 +14,7 @@ from archmind.design.thermal.data import CONSTRUCTIONS, FIGURES, ROOF_OPTIONS, S
 from archmind.design.thermal.schema import COMPASS, Takeoff
 from archmind.design.thermal.solar import vertical_and_horizontal
 from archmind.design.thermal.takeoff import facing, take_off
-from archmind.design.walls import walls
+from archmind.design.walls import DOOR_W_DEFAULT, openings, walls
 from tests.test_api import BRIEF, add_user, org_admin
 
 
@@ -228,6 +228,26 @@ def test_one_millimetre_wall_move_is_small_signed_and_reproducible() -> None:
     assert d_back.annual_indoor_mean_c == pytest.approx(-d.annual_indoor_mean_c, rel=1e-3)
     assert d == compare(a, assess(_move_right_wall(o, 0.001), b))  # reproducible: no randomness, no rounding
     assert any(v != round(v, 6) for v in d.values.values())  # full precision survives
+
+
+def test_a_ledge_too_narrow_to_step_onto_gets_no_terrace_door() -> None:
+    """ARCH-203. Moving only the ground floor wall out leaves a strip of roof beside the upper floor. A
+    strip narrower than a door is a ledge, not a terrace: no door opens onto it, so the temperature
+    difference grows with the move instead of jumping when the strip reaches 1 cm."""
+    o, b = _house()
+    a = assess(o, b)
+    doors = [x.id for x in openings(o.floors[1]) if x.kind == "door"]
+    per_mm = []
+    for mm in (1, 5, 10, 20, 500):
+        moved = _move_right_wall(o, mm / 1000, levels=(0,))
+        assert [x.id for x in openings(moved.floors[1]) if x.kind == "door"] == doors, mm
+        d = compare(a, assess(moved, b))
+        assert d.values["takeoff.door_area_m2.E"] == 0.0
+        per_mm.append(d.annual_indoor_mean_c / mm)
+    assert all(v < 0 for v in per_mm)
+    assert max(per_mm[:4]) / min(per_mm[:4]) == pytest.approx(1.0, rel=0.02)  # 1 to 20 mm: proportional
+    wide = _move_right_wall(o, DOOR_W_DEFAULT + 0.1, levels=(0,))
+    assert any(x.id == "F1-Terrace-D" for x in openings(wide.floors[1]))  # a real terrace keeps its door
 
 
 def test_compare_is_antisymmetric() -> None:

@@ -157,6 +157,9 @@ sign is negative for an outward move and positive for an inward one, and is pred
 changes in gains and loss coefficient. Two things are not smooth: `openings()` sizes windows to a whole centimetre,
 so a move that crosses a step changes window area in one jump; and moving one floor's wall but not the other creates
 an overhang or a larger terrace, where the roof area has a kink. Both are properties of the existing layout code.
+A third step: a terrace door appears once the strip beside a smaller upper floor is as wide as the door (0.9 m);
+a narrower strip is a ledge with no door (ARCH-203). Moving a ground floor wall in also moves the upper floor wall
+(no overhang is allowed) but moving it out does not, so +1 mm and -1 mm are not mirror images of each other.
 
 ## Open items
 

@@ -154,7 +154,9 @@ def openings(floor: Floor) -> list[Opening]:
     fp = floor.footprint
     out: list[Opening] = []
     t, c = floor.terrace, floor.corridor
-    if t is not None and c is not None:  # the corridor leads out to the terrace
+    # The corridor leads out to the terrace. A strip narrower than the door itself is a ledge nobody can
+    # step onto (an edit that moves one floor's wall a few millimetres makes one), so it gets no door.
+    if t is not None and c is not None and t.w >= DOOR_W_DEFAULT - 1e-9:
         out.append(
             Opening(
                 id=f"F{floor.level}-Terrace-D",
