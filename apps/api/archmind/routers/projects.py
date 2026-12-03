@@ -8,13 +8,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from archmind import idempotency
+from archmind.briefs import NoLayout, create_brief_revision
 from archmind.db import get_db
 from archmind.design.brief import DesignBrief
 from archmind.design.checks import CheckItem, run_checks
 from archmind.design.drawings import ScheduleRow, plan_svg, schedule
 from archmind.design.estimate import Estimate, RateTable, estimate
 from archmind.design.ifc import build
-from archmind.design.layout import LayoutOption, generate
+from archmind.design.layout import LayoutOption
 from archmind.design.quantities import Quantities, compute
 from archmind.design.rules import list_packs, load_pack
 from archmind.design.summary import PackStatus, Tone, check_summary, pack_status
@@ -236,30 +237,10 @@ def create_brief(
         brief = DesignBrief.model_validate({**body, "rule_pack": pr.rule_pack})
     except ValidationError as e:
         raise HTTPException(422, e.errors(include_url=False, include_context=False)) from e
-    layouts = generate(brief, n=3)
-    if not layouts:
-        raise HTTPException(
-            422, "no layout satisfies the rules for this brief; enlarge the plot or reduce rooms"
-        )
-    b = Brief(org_id=p.org_id, project_id=pr.id, data=brief.model_dump(), created_by=p.user.id)
-    db.add(b)
-    db.flush()
-    rows = []
-    for lo in layouts:
-        o = DesignOption(
-            org_id=p.org_id,
-            brief_id=b.id,
-            label=lo.id,
-            layout=lo.model_dump(mode="json"),
-            score=lo.score.total if lo.score else 0.0,
-            generator_version=lo.generator_version,
-        )
-        db.add(o)
-        rows.append((o, lo))
-    db.flush()
-    audit(db, "brief.create", p.org_id, p.user.id, str(b.id), options=len(rows))
-    record(db, p, "brief_created", pr.id)
-    record(db, p, "options_generated", pr.id)
+    try:
+        b, rows = create_brief_revision(db, p, pr, brief)
+    except NoLayout as e:
+        raise HTTPException(422, str(e)) from e
     rates = project_rates(db, pr)
     out = BriefOut(
         id=b.id,
