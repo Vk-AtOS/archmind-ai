@@ -27,8 +27,7 @@ test("chat proposes a 1 mm wall move, shows the temperature difference and appli
   expect(page.url()).toBe(optionUrl);
 
   await page.getByTestId("chat-apply").click();
-  await expect(page).toHaveURL(/\/options\/[0-9a-f-]+$/);
-  expect(page.url()).not.toBe(optionUrl);
+  await page.waitForURL((u) => /\/options\/[0-9a-f-]+$/.test(u.pathname) && u.toString() !== optionUrl);
   await expect(page.getByTestId("revision-line")).toContainText("Revision 2");
   await expect(page.getByTestId("chat-panel")).toBeVisible(); // still open on the new revision
   await expect(page.getByTestId("chat-applied")).toContainText("Applied: Move the right wall of Living out by 1 mm");
