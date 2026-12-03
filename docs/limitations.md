@@ -76,6 +76,7 @@ In short: ArchMind makes first-draft, concept-level house layouts with basic rul
 | Project export is not an import: nothing reads the JSON export back in. Retention is off by default (`ARCHMIND_RETENTION_DAYS=0`) and only lists projects until someone runs it with `--delete`. Nothing schedules it. Backups are outside both. | `retention.py`, `cli.py`; [data-export.md](data-export.md). |
 | `Idempotency-Key` is accepted on two writes only: creating a project and creating a brief. Keys expire after 24 hours; expired rows are removed when the organisation next sends a key or when an operator runs `purge-idempotency` (nothing schedules it), and deleting a project deletes its keys. Copies in backups are not removed. | `routers/projects.py`, `idempotency.py`; see Known limits in [operations.md](operations.md). |
 | Backups are only as good as the last restore test. The restore scripts were not exercised against the real compose stack when they were written. | [backup-restore.md](backup-restore.md), "Verification status". |
+| The knowledge library holds summaries of rules and standards. None has been checked by a professional (`status: summary-unverified`), search is by words only (no embeddings), and it never decides whether a design passes a rule. | `apps/api/archmind/knowledge/`; [knowledge-library.md](knowledge-library.md). |
 
 ## 7. Indoor temperature model (ARCH-199)
 

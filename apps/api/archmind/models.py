@@ -232,3 +232,6 @@ class OptionInterior(Base):
     revision: Mapped[int] = mapped_column(default=1)
     updated_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+from archmind.knowledge import models as _knowledge_models  # noqa: E402, F401  (registers tables)
