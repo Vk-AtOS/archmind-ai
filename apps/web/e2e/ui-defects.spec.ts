@@ -35,3 +35,28 @@ test("phone width: tables scroll inside their card, the page does not, and colum
     expect(gap, url).toBeGreaterThanOrEqual(8);
   }
 });
+
+// One clear not-found page for a missing record, whatever the id looks like (PR #36 did it for valid ids).
+const MISSING = "00000000-0000-4000-8000-000000000000";
+for (const [path, what] of [
+  [`/projects/${MISSING}`, "Project"],
+  ["/projects/not-a-uuid", "Project"],
+  [`/options/${MISSING}`, "Option"],
+  ["/options/not-a-uuid", "Option"],
+  [`/options/${MISSING}/report`, "Option"],
+  [`/options/${MISSING}/interior`, "Option"],
+  ["/options/not-a-uuid/report", "Option"],
+  ["/options/not-a-uuid/interior", "Option"],
+]) {
+  test(`not found: ${path}`, async ({ page }) => {
+    await signIn(page);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: `${what} not found` })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Back to projects" })).toBeVisible();
+    // No page frame, no forms, no admin buttons, and no bare API message.
+    await expect(page.locator("header")).toHaveCount(0);
+    await expect(page.locator("form")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Delete|Sign out|Generate/ })).toHaveCount(0);
+    await expect(page.getByText(/not found$/i).filter({ hasNotText: "It may" })).toHaveCount(1); // the heading only
+  });
+}

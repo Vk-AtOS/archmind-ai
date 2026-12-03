@@ -10,7 +10,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AddItems, Finishes, inr, SelectedItem } from "@/components/interior/Panels";
 import RoomEditor from "@/components/interior/RoomEditor";
 import Shell from "@/components/Shell";
-import { api, errorText } from "@/lib/api";
+import NotFound from "@/components/NotFound";
+import { api, errorText, isNotFound } from "@/lib/api";
 import { box, type Catalog, type CatalogItem, type Interior, type InteriorOut, nextRot, type Placement, type RoomFinish, snapToWall } from "@/lib/interior";
 
 const Room3D = dynamic(() => import("@/components/interior/Room3D"), { ssr: false });
@@ -28,6 +29,7 @@ export default function InteriorStudio() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   const [note, setNote] = useState("");
   const [theme, setTheme] = useState("modern");
 
@@ -40,7 +42,7 @@ export default function InteriorStudio() {
         setTheme(d.interior.theme);
         setRoomId((d.rooms.find((r) => r.type === "living") ?? d.rooms[0]).id);
       },
-      (e) => setError(errorText(e)),
+      (e) => (isNotFound(e) ? setMissing(true) : setError(errorText(e))),
     );
   }, [id]);
 
@@ -93,6 +95,7 @@ export default function InteriorStudio() {
     [edit, byId, data?.rooms],
   );
 
+  if (missing) return <NotFound what="Option" />;
   if (error && !data)
     return (
       <Shell>

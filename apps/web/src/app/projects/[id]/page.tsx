@@ -10,7 +10,7 @@ import FeedbackButton from "@/components/FeedbackButton";
 import { RatePicker } from "@/components/RateTables";
 import Shell from "@/components/Shell";
 import NotFound from "@/components/NotFound";
-import { api, ApiError, errorText } from "@/lib/api";
+import { api, errorText, isNotFound } from "@/lib/api";
 import { SUMMARY_STYLE } from "@/lib/summary";
 import { type BriefOut, type Me, money, type Project } from "@/lib/types";
 import { areaU, lenU, useUnit } from "@/lib/units";
@@ -48,7 +48,7 @@ export default function ProjectPage() {
   const rateTable = project?.rate_table;
   useEffect(() => {
     api<Project>(`/projects/${id}`).then(setProject, (e) =>
-      e instanceof ApiError && e.status === 404 ? setMissing(true) : setError(errorText(e)),
+      isNotFound(e) ? setMissing(true) : setError(errorText(e)),
     );
   }, [id]);
   // Estimates on the cards depend on the project's rates, so they reload when the rates change.

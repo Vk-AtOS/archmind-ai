@@ -5,7 +5,8 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { api, errorText, trackEvent } from "@/lib/api";
+import NotFound from "@/components/NotFound";
+import { api, errorText, isNotFound, trackEvent } from "@/lib/api";
 import { recordExport } from "@/lib/csv";
 import UnitPicker from "@/components/UnitPicker";
 import { money, type OptionDetail } from "@/lib/types";
@@ -15,12 +16,14 @@ export default function Report() {
   const { id } = useParams<{ id: string }>();
   const [opt, setOpt] = useState<OptionDetail | null>(null);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   const unit = useUnit();
 
   useEffect(() => {
-    api<OptionDetail>(`/options/${id}`).then(setOpt, (e) => setError(errorText(e)));
+    api<OptionDetail>(`/options/${id}`).then(setOpt, (e) => (isNotFound(e) ? setMissing(true) : setError(errorText(e))));
   }, [id]);
 
+  if (missing) return <NotFound what="Option" />;
   if (error) return <p role="alert" className="p-8 text-sm text-red-700">{error}</p>;
   if (!opt) return <p className="p-8 text-sm text-stone-500">Loading…</p>;
 

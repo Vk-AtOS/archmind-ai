@@ -10,7 +10,7 @@ import FeedbackButton from "@/components/FeedbackButton";
 import RateLayout from "@/components/RateLayout";
 import Shell from "@/components/Shell";
 import NotFound from "@/components/NotFound";
-import { api, ApiError, errorText, trackEvent } from "@/lib/api";
+import { api, errorText, isNotFound, trackEvent } from "@/lib/api";
 import { SUMMARY_STYLE } from "@/lib/summary";
 import { recordExport, toCsv } from "@/lib/csv";
 import { money, type OptionDetail } from "@/lib/types";
@@ -35,7 +35,7 @@ export default function OptionPage() {
     api<OptionDetail>(`/options/${id}`).then((o) => {
       setOpt(o);
       trackEvent("checks_viewed", o.id); // the checks list is on this page
-    }, (e) => (e instanceof ApiError && e.status === 404 ? setMissing(true) : setError(errorText(e))));
+    }, (e) => (isNotFound(e) ? setMissing(true) : setError(errorText(e))));
   }, [id]);
 
   if (missing) return <NotFound what="Option" />;
