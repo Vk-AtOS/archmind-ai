@@ -6,6 +6,7 @@ cookies; e-mail addresses and secret-looking values are scrubbed from anything t
 import contextvars
 import json
 import logging
+import os
 import re
 import secrets
 import threading
@@ -22,6 +23,7 @@ _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _SECRET = re.compile(
     r"(?i)\b(password|passwd|token|secret|authorization|cookie|api[_-]?key)\b(\s*[=:]\s*)\S+"
 )
+_API_KEY = re.compile(r"sk-ant-[A-Za-z0-9_-]{8,}")  # Anthropic key shapes (ARCH-201)
 _SENSITIVE_KEYS = ("password", "token", "secret", "authorization", "cookie", "email", "body")
 
 # One mutable dict per request: sync route handlers run in a thread pool on a copy of the context,
@@ -46,7 +48,11 @@ def request_id() -> str | None:
 
 
 def scrub(text: str) -> str:
-    return _SECRET.sub(r"\1\2[redacted]", _EMAIL.sub("[email]", text))
+    """Also removes the configured Anthropic key wherever it appears, whatever its shape (ARCH-201)."""
+    key = os.environ.get("ANTHROPIC_API_KEY", "")
+    if len(key) >= 8:
+        text = text.replace(key, "[redacted]")
+    return _SECRET.sub(r"\1\2[redacted]", _API_KEY.sub("[redacted]", _EMAIL.sub("[email]", text)))
 
 
 class JsonFormatter(logging.Formatter):
