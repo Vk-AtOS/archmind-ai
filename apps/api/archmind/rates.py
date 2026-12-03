@@ -4,7 +4,7 @@ import uuid
 
 from sqlalchemy.orm import Session
 
-from archmind.design.estimate import SAMPLE_TABLE, Rate, RateTable, load_rates
+from archmind.design.estimate import BUILT_IN_TABLES, Rate, RateTable, load_rates
 from archmind.models import Brief, DesignOption, OrgRateTable, Project
 
 
@@ -22,7 +22,7 @@ def to_table(t: OrgRateTable) -> RateTable:
 
 def find_table(db: Session, org_id: uuid.UUID, table_id: str) -> RateTable | None:
     """A built-in table, or one this organisation owns. None for anything else, other tenants included."""
-    if table_id == SAMPLE_TABLE:
+    if table_id in BUILT_IN_TABLES:
         return load_rates(table_id)
     try:
         row = db.get(OrgRateTable, uuid.UUID(table_id))

@@ -16,15 +16,21 @@
     {"id": "room.living.area.min", "value": 12.0, "unit": "m2", "status": "provisional", "source": "placeholder"},
     {"id": "room.living.width.min", "value": 3.0, "unit": "m", "status": "provisional", "source": "placeholder"},
     {"id": "room.kitchen.area.min", "value": 5.0, "unit": "m2", "status": "provisional", "source": "placeholder"},
+    {"id": "room.kitchen_dining.area.min", "value": 5.0, "unit": "m2", "status": "provisional", "source": "placeholder"},
     {"id": "room.kitchen.width.min", "value": 1.8, "unit": "m", "status": "provisional", "source": "placeholder"},
+    {"id": "room.kitchen_dining.width.min", "value": 1.8, "unit": "m", "status": "provisional", "source": "placeholder"},
     {"id": "room.bathroom.area.min", "value": 2.8, "unit": "m2", "status": "provisional", "source": "placeholder"},
     {"id": "room.bathroom.width.min", "value": 1.2, "unit": "m", "status": "provisional", "source": "placeholder"},
     {"id": "room.dining.area.min", "value": 7.5, "unit": "m2", "status": "provisional", "source": "placeholder"},
     {"id": "room.dining.width.min", "value": 2.4, "unit": "m", "status": "provisional", "source": "placeholder"},
+    {"id": "room.height.min", "value": 2.75, "unit": "m", "status": "provisional", "source": "placeholder"},
     {"id": "corridor.width.min", "value": 1.0, "unit": "m", "status": "provisional", "source": "placeholder"},
     {"id": "stair.width.min", "value": 0.9, "unit": "m", "status": "provisional", "source": "placeholder"},
     {"id": "stair.tread.min", "value": 0.25, "unit": "m", "status": "provisional", "source": "placeholder"},
     {"id": "stair.riser.max", "value": 0.19, "unit": "m", "status": "provisional", "source": "placeholder"},
-    {"id": "stair.flight.risers.max", "value": 15, "unit": "count", "status": "provisional", "source": "placeholder"}
+    {"id": "stair.flight.risers.max", "value": 15, "unit": "count", "status": "provisional", "source": "placeholder"},
+    {"id": "window.area.ratio.min", "value": 0.166667, "unit": "ratio", "status": "provisional", "source": "placeholder"},
+    {"id": "window.kitchen.area.ratio.min", "value": 0.208333, "unit": "ratio", "status": "provisional", "source": "placeholder"},
+    {"id": "window.bathroom.area.min", "value": 0.9, "unit": "m2", "status": "provisional", "source": "placeholder"}
   ]
 }
