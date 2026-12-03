@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { api, errorText } from "@/lib/api";
+import { useCan } from "@/lib/roles";
 import { money } from "@/lib/types";
 
 type Actual = { id: string; total: number; currency: string; estimate_total: number; error_pct: number; note: string; at: string };
@@ -11,6 +12,7 @@ export default function ActualCost({ optionId, currency }: { optionId: string; c
   const [rows, setRows] = useState<Actual[]>([]);
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [error, setError] = useState("");
+  const mayRecord = useCan("create_brief"); // the API's rule for recording a cost
 
   useEffect(() => {
     api<{ data_use_opt_in: boolean }>("/org/settings").then((s) => setEnabled(s.data_use_opt_in), () => setEnabled(false));
@@ -37,12 +39,12 @@ export default function ActualCost({ optionId, currency }: { optionId: string; c
   return (
     <section className="card">
       <h2 className="mb-1 font-medium">Actual build cost</h2>
-      {enabled === false && (
+      {enabled === false && mayRecord && (
         <p className="text-sm text-stone-500">
           Recording actual costs is off for your organisation. An admin can turn it on in Settings.
         </p>
       )}
-      {enabled && (
+      {enabled && mayRecord && (
         <form onSubmit={save} className="flex flex-wrap items-end gap-2">
           <div>
             <label className="label" htmlFor="total">

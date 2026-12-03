@@ -13,7 +13,9 @@ from archmind.design.rules import RulePack
 PackStatus = Literal["provisional", "verified"]
 Tone = Literal["verified", "neutral", "fail"]
 
-PROVISIONAL_OK = "No problems found against the provisional rules. Not checked by an architect."
+# A clause with no final full stop, like every other summary text: clients join it to more text
+# ("... Indicative cost", " · 2 unknown"), and a stop here printed "architect.. Indicative" (ARCH-196).
+PROVISIONAL_OK = "No problems found against the provisional rules. Not checked by an architect"
 
 
 class CheckSummary(BaseModel):

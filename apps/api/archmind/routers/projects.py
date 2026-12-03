@@ -1,7 +1,7 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy import select
@@ -17,6 +17,7 @@ from archmind.design.ifc import build
 from archmind.design.layout import LayoutOption, generate
 from archmind.design.quantities import Quantities, compute
 from archmind.design.rules import list_packs, load_pack
+from archmind.design.setbacks import NO_FIGURES, explain_no_layout, fill_setbacks, pack_setbacks
 from archmind.design.summary import PackStatus, Tone, check_summary, pack_status
 from archmind.design.units import Unit
 from archmind.design.walls import Opening, Wall, openings, walls
@@ -195,6 +196,30 @@ def get_project(
     return _out(_project(db, p, project_id))
 
 
+class DefaultSetbacks(BaseModel):
+    front: float
+    rear: float
+    left: float
+    right: float
+    source: str  # the rule pack these come from
+
+
+@router.get("/projects/{project_id}/default-setbacks", response_model=DefaultSetbacks)
+def default_setbacks(
+    project_id: uuid.UUID,
+    plot_width_m: float = Query(gt=0, le=100),
+    plot_depth_m: float = Query(gt=0, le=100),
+    p: Principal = Depends(current),
+    db: Session = Depends(get_db),
+) -> DefaultSetbacks:
+    """What the project's rule pack asks for on this plot: the form's starting values (ARCH-196)."""
+    pr = _project(db, p, project_id)
+    s = pack_setbacks(load_pack(pr.rule_pack), plot_width_m, plot_depth_m)
+    if s is None:
+        raise HTTPException(422, NO_FIGURES)
+    return DefaultSetbacks(front=s.front, rear=s.rear, left=s.left, right=s.right, source=pr.rule_pack)
+
+
 class RateChoice(BaseModel):
     rate_table: str = Field(min_length=1, max_length=100)
 
@@ -232,15 +257,16 @@ def create_brief(
     if idem and idem.first_response:
         response.headers["Idempotent-Replayed"] = "true"
         return BriefOut.model_validate(idem.first_response)
+    body, problem = fill_setbacks(body, pr.rule_pack)  # empty setbacks come from the rule pack (ARCH-196)
+    if problem:
+        raise HTTPException(422, problem)
     try:
         brief = DesignBrief.model_validate({**body, "rule_pack": pr.rule_pack})
     except ValidationError as e:
         raise HTTPException(422, e.errors(include_url=False, include_context=False)) from e
     layouts = generate(brief, n=3)
     if not layouts:
-        raise HTTPException(
-            422, "no layout satisfies the rules for this brief; enlarge the plot or reduce rooms"
-        )
+        raise HTTPException(422, explain_no_layout(brief))
     b = Brief(org_id=p.org_id, project_id=pr.id, data=brief.model_dump(), created_by=p.user.id)
     db.add(b)
     db.flush()

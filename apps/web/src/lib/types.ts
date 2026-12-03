@@ -95,3 +95,6 @@ export type KnowledgeList = {
   items: (KnowledgeSource & { passage_count: number })[];
 };
 export type KnowledgeCard = KnowledgeSource & { passages: { id: string; heading: string; body: string }[] };
+
+/** What the project's rule pack asks for on a plot, in metres (GET /projects/{id}/default-setbacks). */
+export type DefaultSetbacks = { front: number; rear: number; left: number; right: number; source: string };
