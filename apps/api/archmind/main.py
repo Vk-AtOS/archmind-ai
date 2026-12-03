@@ -9,7 +9,20 @@ from archmind import __version__
 from archmind.config import settings
 from archmind.db import get_db
 from archmind.obs import RequestContextMiddleware, configure_logging, metrics, metrics_authorised
-from archmind.routers import auth, costs, demo, edits, exports, interiors, pilot, projects, rates, ratings
+from archmind.routers import (
+    auth,
+    costs,
+    demo,
+    edits,
+    exports,
+    interiors,
+    knowledge,
+    pilot,
+    projects,
+    rates,
+    ratings,
+    thermal,
+)
 
 configure_logging(settings.log_level)
 logger = logging.getLogger(__name__)
@@ -26,6 +39,8 @@ app.include_router(interiors.router)
 app.include_router(pilot.router)
 app.include_router(exports.router)
 app.include_router(edits.router)
+app.include_router(knowledge.router)
+app.include_router(thermal.router)
 
 
 @app.get("/api/v1/health")

@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/docker-compose.yml
 
-.PHONY: setup up down logs test lint smoke admin demo-seed demo-reset e2e sbom audit licences supply-chain-test
+.PHONY: setup up down logs test lint smoke admin demo-seed demo-reset e2e sbom audit licences supply-chain-test knowledge-ingest knowledge-validate
 
 setup:
 	cd apps/api && uv sync
@@ -35,6 +35,14 @@ demo-seed:
 
 demo-reset:
 	$(COMPOSE) exec -e ARCHMIND_DEMO_PASSWORD api uv run --no-dev python -m archmind.cli demo-reset
+
+# Knowledge library (ARCH-197). Compose mounts ./knowledge read-only at /knowledge in the api container.
+# After pulling this change run `make up` once so the container is recreated with the mount.
+knowledge-ingest:
+	$(COMPOSE) exec api uv run --no-dev python -m archmind.cli knowledge-ingest /knowledge
+
+knowledge-validate:
+	cd apps/api && uv run python -m archmind.cli knowledge-validate ../../knowledge
 
 e2e:
 	./scripts/e2e.sh

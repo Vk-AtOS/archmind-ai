@@ -23,6 +23,9 @@ services:
         required: false
     environment:
       ARCHMIND_DATABASE_URL: postgresql+psycopg://archmind:archmind@postgres:5432/archmind
+    # Knowledge cards live at the repo root, outside the api build context; mount them read-only
+    # rather than copy them into the image, so `make knowledge-ingest` sees edits without a rebuild.
+    volumes: ["../knowledge:/knowledge:ro"]
     ports: ["8000:8000"]
     depends_on:
       postgres: {condition: service_healthy}

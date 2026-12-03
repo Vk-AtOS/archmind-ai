@@ -9,6 +9,7 @@ import DemoGuide from "@/components/DemoGuide";
 import FeedbackButton from "@/components/FeedbackButton";
 import RateLayout from "@/components/RateLayout";
 import RevisionPanel from "@/components/RevisionPanel";
+import ThermalCard from "@/components/ThermalCard";
 import Shell from "@/components/Shell";
 import NotFound from "@/components/NotFound";
 import { api, errorText, isNotFound, trackEvent } from "@/lib/api";
@@ -261,6 +262,8 @@ export default function OptionPage() {
             </table>
           </div>
         </section>
+
+        <ThermalCard optionId={opt.id} />
       </div>
     </Shell>
   );

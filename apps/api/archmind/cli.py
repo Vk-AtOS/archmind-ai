@@ -6,12 +6,17 @@ python -m archmind.cli demo-seed | demo-reset [ORG_ID]
 python -m archmind.cli retention [--delete]
     lists projects past ARCHMIND_RETENTION_DAYS; removes them only with --delete (ARCH-94).
 python -m archmind.cli purge-idempotency
-    removes every expired Idempotency-Key row, all organisations (ARCH-195)."""
+    removes every expired Idempotency-Key row, all organisations (ARCH-195).
+python -m archmind.cli knowledge-validate DIR
+    checks every card under DIR; exit 1 and a file:line message per problem (ARCH-197).
+python -m archmind.cli knowledge-ingest DIR [--allow-empty]
+    validates, then makes the knowledge library equal DIR (adds, updates, removes). Safe to rerun."""
 
 import getpass
 import os
 import sys
 import uuid
+from pathlib import Path
 
 from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import select
@@ -20,6 +25,7 @@ from archmind.config import settings
 from archmind.db import session_factory
 from archmind.demo import DemoError, reset, resolve_password, seed
 from archmind.idempotency import purge_expired
+from archmind.knowledge.ingest import ingest_dir, validate_dir
 from archmind.models import Membership, Organization, User
 from archmind.retention import delete_project, due_projects, footprint
 from archmind.security import audit, hash_password
@@ -119,5 +125,9 @@ if __name__ == "__main__":
         retention(delete="--delete" in args)
     elif args == ["purge-idempotency"]:
         purge_idempotency()
+    elif len(args) == 2 and args[0] == "knowledge-validate":
+        sys.exit(validate_dir(Path(args[1])))
+    elif len(args) in (2, 3) and args[0] == "knowledge-ingest" and set(args[2:]) <= {"--allow-empty"}:
+        sys.exit(ingest_dir(Path(args[1]), allow_empty="--allow-empty" in args))
     else:
         sys.exit(__doc__)
