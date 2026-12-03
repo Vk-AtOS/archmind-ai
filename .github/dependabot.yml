@@ -1,0 +1,21 @@
+# Update cadence for pinned dependencies (ARCH-120): one weekly pull request per ecosystem,
+# so every bump goes through CI, including the supply-chain job. See docs/supply-chain.md.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /apps/api
+    schedule: {interval: weekly}
+    groups: {python: {patterns: ["*"]}}
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule: {interval: weekly}
+    groups: {npm: {patterns: ["*"]}}
+  - package-ecosystem: docker
+    directories: [/apps/api, /apps/web]
+    schedule: {interval: weekly}
+  - package-ecosystem: docker-compose
+    directory: /infra
+    schedule: {interval: weekly}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}

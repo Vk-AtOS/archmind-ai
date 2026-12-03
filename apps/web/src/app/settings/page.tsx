@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { RateUpload } from "@/components/RateTables";
 import Shell from "@/components/Shell";
 import { api, errorText } from "@/lib/api";
 
@@ -49,6 +50,7 @@ export default function Settings() {
           </p>
         )}
       </section>
+      <RateUpload />
       <section className="card mt-6 max-w-2xl">
         <h2 className="font-medium">Layout ratings by generator version</h2>
         <p className="mt-1 text-sm text-stone-600">Average architect and reviewer scores, 1 to 5. Use them to judge generator changes.</p>
