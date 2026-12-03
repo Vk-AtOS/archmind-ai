@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 // v0 golden path (ARCH-99): sign in, create project, submit brief, open an option,
@@ -21,10 +23,15 @@ test("brief to checked design with estimate and IFC", async ({ page }) => {
   await page.getByRole("button", { name: "Generate options" }).click();
   const cards = page.getByTestId("option-card");
   await expect(cards).toHaveCount(3);
-  await expect(cards.first()).toContainText("All checks pass");
+  // ARCH-193: the rules are provisional, so no green or bare "pass" summary
+  await expect(cards.first()).toContainText("Not checked by an architect");
+  await expect(cards.first()).not.toContainText("All checks pass");
+  await expect(cards.first().locator("[data-tone]")).not.toHaveAttribute("data-tone", "verified");
   await cards.first().click();
 
-  await expect(page.getByTestId("check-summary")).toContainText("All hard-rule checks pass");
+  await expect(page.getByTestId("check-summary")).toContainText("No problems found against the provisional rules");
+  await expect(page.getByTestId("check-summary")).not.toContainText("pass");
+  await expect(page.getByTestId("check-summary")).not.toHaveClass(/green/);
   await expect(page.getByTestId("estimate-total")).toContainText("₹");
   const plan = page.getByAltText("Plan of floor 0");
   await expect(plan).toBeVisible();
@@ -106,11 +113,58 @@ test("Bengaluru rules: chosen per project, limits shown on every page", async ({
   await page.getByLabel("Separate dining room").uncheck();
   await page.getByRole("button", { name: "Generate options" }).click();
   await page.getByTestId("option-card").first().click();
-  await expect(page.getByTestId("check-summary")).toContainText("All hard-rule checks pass");
+  await expect(page.getByTestId("check-summary")).toContainText("No problems found against the provisional rules");
+  await expect(page.getByTestId("check-summary")).toHaveAttribute("data-tone", "neutral");
   await expect(page.getByTestId("check-summary")).not.toContainText("unknown");
   await expect(page.getByTestId("rule-note")).toContainText("not yet checked by a local architect");
   await page.goto(`${page.url().replace(/\/$/, "")}/report`);
   await expect(page.getByTestId("rule-note")).toContainText("ArchMind defaults, not bylaws");
+});
+
+test("own cost rates: upload the filled-in template, use it on one project", async ({ page }) => {
+  const email = process.env.E2E_EMAIL;
+  const password = process.env.E2E_PASSWORD;
+  test.skip(!email || !password, "set E2E_EMAIL and E2E_PASSWORD");
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email!);
+  await page.getByLabel("Password").fill(password!);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Project name").fill(`E2E rates ${Date.now()}`);
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByRole("link", { name: /E2E rates/ }).first().click();
+  await page.getByRole("button", { name: "Generate options" }).click();
+  const card = page.getByTestId("option-card").first();
+  await expect(card).toContainText("₹");
+  const before = await card.innerText();
+  const projectUrl = page.url();
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByTestId("rate-template").click();
+  const blank = await readFile((await (await download).path())!, "utf8");
+  const [header, ...rows] = blank.trim().split("\n");
+  const csv = [header, ...rows.map((r) => `${r}4321`)].join("\n");
+  const name = `Partner ${Date.now()}`;
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByLabel("City").fill("Bengaluru");
+  await page.getByLabel("Source").fill("E2E quote");
+  await page.getByLabel("Prices from").fill("2026-12-01");
+  const file = (text: string) => ({ name: "rates.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
+  await page.getByLabel("CSV file").setInputFiles(file(blank));
+  await page.getByRole("button", { name: "Upload rates" }).click();
+  await expect(page.getByText("line 2: rate must be a plain number above 0")).toBeVisible();
+  await page.getByLabel("CSV file").setInputFiles(file(csv));
+  await page.getByRole("button", { name: "Upload rates" }).click();
+  const label = `${name} (Bengaluru, from 2026-12-01)`;
+  await expect(page.getByTestId("rate-tables")).toContainText(label);
+
+  await page.goto(projectUrl);
+  await page.getByLabel("Cost rates").selectOption({ label: `${label} · partner-supplied` });
+  await expect.poll(() => card.innerText()).not.toBe(before);
+  await card.click();
+  await expect(page.getByText(`Rates: ${label}`)).toBeVisible();
+  await page.getByTestId("report-link").click();
+  await expect(page.getByText(`rates ${label}`)).toBeVisible();
 });
 
 test("units switch between metres, feet, cm and mm", async ({ page }) => {

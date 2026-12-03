@@ -12,12 +12,11 @@ from typing import Literal, Self
 from pydantic import BaseModel, Field, model_validator
 
 from archmind.design.brief import DEFAULT_AREA, DesignBrief
-from archmind.design.geometry import EXT_THICKNESS, Rect
+from archmind.design.geometry import EPS, EXT_THICKNESS, INT_THICKNESS, Rect
 from archmind.design.rules import RulePack, load_pack
+from archmind.design.stairs import stair_size
 
-GENERATOR_VERSION = "0.4.0"
-STAIR_W = 1.2
-STAIR_D = 3.0
+GENERATOR_VERSION = "0.9.0"
 Side = Literal["front", "rear"]
 PlotSide = Literal["front", "rear", "left", "right"]
 # ponytail: our own default, not a bylaw; move to the rule pack once the bye-law is sourced.
@@ -40,12 +39,25 @@ class Floor(BaseModel):
     corridor: Rect | None
     stair: Rect | None
     rooms: list[Room]
+    terrace: Rect | None = None  # open roof of the floor below, worked out on load
     closed_sides: list[PlotSide] = Field(default_factory=list)  # too close to the boundary for windows
 
     @property
     def outer(self) -> Rect:
         """Outside face of the external walls: what setbacks, coverage and FAR are measured to."""
         return self.footprint.grow(EXT_THICKNESS / 2)
+
+    def clear(self, r: Rect) -> Rect:
+        """Usable size between wall faces. Layout rectangles run to wall centrelines, so each side
+        loses half an external wall on the footprint edge, or half a partition inside it."""
+        fp = self.footprint
+
+        def half(a: float, edge: float) -> float:
+            return (EXT_THICKNESS if abs(a - edge) < EPS else INT_THICKNESS) / 2
+
+        left, front = half(r.x, fp.x), half(r.y, fp.y)
+        right, rear = half(r.x + r.w, fp.x + fp.w), half(r.y + r.d, fp.y + fp.d)
+        return Rect(x=r.x + left, y=r.y + front, w=r.w - left - right, d=r.d - front - rear)
 
 
 class Score(BaseModel):
@@ -54,6 +66,16 @@ class Score(BaseModel):
     living_at_front: float
     area_match: float
     efficiency: float
+
+
+def _terrace(below: Rect, fp: Rect) -> Rect | None:
+    """The strip of roof beside a narrower upper floor, between wall centrelines."""
+    left, right = fp.x - below.x, below.x + below.w - fp.x - fp.w
+    if max(left, right) < 0.01:
+        return None
+    if left > right:
+        return Rect(x=below.x, y=below.y, w=round(left, 2), d=below.d)
+    return Rect(x=round(fp.x + fp.w, 2), y=below.y, w=round(right, 2), d=below.d)
 
 
 class LayoutOption(BaseModel):
@@ -76,12 +98,25 @@ class LayoutOption(BaseModel):
                 "right": p.x + p.w - o.x - o.w,
             }  # the front faces the road, so it always stays open
             f.closed_sides = [s for s, gap in gaps.items() if gap < MIN_WINDOW_GAP - 1e-6]
+        for below, f in zip(self.floors, self.floors[1:], strict=False):
+            f.terrace = _terrace(below.footprint, f.footprint)
         return self
 
 
 MIN_FOOTPRINT_DEPTH = 7.0  # two bands of ~3 m plus a corridor
 TARGET_DEPTH = 8.0  # preferred depth: bands of ~3.5 m
-NET_RATIO = 0.82  # ponytail: rooms vs gross floor area; tune from partner-rated layouts (ARCH-155)
+# Rooms vs gross floor area. The roomy values leave space for walls and the stairs beside the rear rooms;
+# the tight one still fits small plots. Each attempt tries one.
+# ponytail: tune from partner-rated layouts (ARCH-155).
+NET_RATIOS = (0.64, 0.70, 0.76, 0.82)
+
+
+STAIR_WALLS = (EXT_THICKNESS + INT_THICKNESS) / 2  # an outer wall on one side, a partition on the other
+
+
+def _stair_w(pack: RulePack) -> float:
+    """Stair width between wall centrelines, rounded up to the 1 cm grid."""
+    return math.ceil((stair_size(pack).width + STAIR_WALLS) * 100 - 1e-9) / 100
 
 
 def _footprint(
@@ -89,6 +124,7 @@ def _footprint(
     pack: RulePack,
     per_floor: list[list[tuple[str, str, float]]],
     target_depth: float = TARGET_DEPTH,
+    net_ratio: float = NET_RATIOS[0],
 ) -> Rect:
     """Footprint sized to the largest floor's room programme: width first (so wide plots do not
     stretch rooms), then depth, capped by setbacks, coverage and floor-area ratio."""
@@ -102,26 +138,59 @@ def _footprint(
     bw = math.floor((brief.plot_width_m - brief.setbacks.right - half - x0) * 100 + 1e-9) / 100
     bd = math.floor((brief.plot_depth_m - brief.setbacks.rear - half - y0) * 100 + 1e-9) / 100
     plot_area = brief.plot_width_m * brief.plot_depth_m
-    stair = STAIR_W * STAIR_D if brief.floors > 1 else 0.0
-    need = max(sum(r[2] for r in rooms) for rooms in per_floor) / NET_RATIO + stair
+    stair = _stair_w(pack) * (stair_size(pack).length + STAIR_WALLS) if brief.floors > 1 else 0.0
+    need = max(sum(r[2] for r in rooms) for rooms in per_floor) / net_ratio + stair
     max_outer = min(
         pack.value("coverage.max", 1.0) * plot_area,
         pack.value("far.max", 99.0) * plot_area / brief.floors,
     )
-    width = min(bw, round(need / target_depth, 2))
+    # A shallow plot cannot reach the target depth, so the house has to be wider instead.
+    width = min(bw, round(need / min(target_depth, bd), 2))
     max_depth = min(max_outer / (width + EXT_THICKNESS) - EXT_THICKNESS, bd)
     max_depth = math.floor(max_depth * 100 + 1e-9) / 100  # rounding up could break the area limit
     depth = min(round(max(need / width, MIN_FOOTPRINT_DEPTH), 2), max_depth)
     return Rect(x=x0, y=y0, w=width, d=depth)
 
 
+MIN_TERRACE_W = 1.0  # a narrower strip is not worth a step in the wall
+MAX_ROOM_RATIO = 2.0  # clear area over target
+
+
+def _upper_footprint(
+    fp: Rect, rooms: list[tuple[str, str, float]], net_ratio: float, stair_w: float | None
+) -> Rect:
+    """Upper floor as wide as its own rooms need. It shrinks on the side away from the stairs, so they
+    stay above each other, and the rest becomes a terrace."""
+    if stair_w is None:
+        return fp
+    need = sum(r[2] for r in rooms) / net_ratio + stair_w * fp.d / 2
+    width = round(max(need / fp.d, stair_w + WET_MIN_W), 2)
+    if fp.w - width < MIN_TERRACE_W:
+        return fp
+    return Rect(x=round(fp.x + fp.w - width, 2), y=fp.y, w=width, d=fp.d)
+
+
+def _oversized(opt: LayoutOption) -> bool:
+    return any(
+        f.clear(r.rect).area > MAX_ROOM_RATIO * max(r.target_area_m2, DEFAULT_AREA[r.type])
+        for f in opt.floors
+        for r in f.rooms
+    )
+
+
+KITCHEN_DINING_AREA = 9.0  # usual kitchen size when people also eat in it
+
+
 def _room_list(brief: DesignBrief) -> list[tuple[str, str, float]]:
     """(type, name, target area) for every requested room, numbered by type."""
     out: list[tuple[str, str, float]] = []
+    usual = dict(DEFAULT_AREA)
+    if not any(req.type == "dining" for req in brief.rooms):
+        usual["kitchen"] = KITCHEN_DINING_AREA
     for req in brief.rooms:
         for i in range(req.count):
             name = req.type.capitalize() + (f" {i + 1}" if req.count > 1 else "")
-            out.append((req.type, name, req.target_area_m2 or DEFAULT_AREA[req.type]))
+            out.append((req.type, name, req.target_area_m2 or usual[req.type]))
     return out
 
 
@@ -202,13 +271,13 @@ def _floor(
     split: float,
     rng: random.Random,
     corridor_w: float,
-    stair: bool,
+    stair_w: float | None,
 ) -> Floor:
     rooms = list(rooms)
     rng.shuffle(rooms)
     if level == 0:  # prefer living room at the front on the ground floor
         rooms.sort(key=lambda r: r[0] != "living")
-    if len(rooms) <= 2 and not stair:
+    if len(rooms) <= 2 and stair_w is None:
         single = _fill_band(fp, rooms, level, None)
         return Floor(level=level, footprint=fp, corridor=None, stair=None, rooms=single)
     front_d = round((fp.d - corridor_w) * split, 2)
@@ -217,9 +286,9 @@ def _floor(
     corridor = Rect(x=fp.x, y=fp.y + front_d, w=fp.w, d=corridor_w)
     rear = Rect(x=fp.x, y=fp.y + front_d + corridor_w, w=fp.w, d=rear_d)
     stair_rect = None
-    if stair:  # stair at the right end of the rear band, same place on every floor
-        stair_rect = Rect(x=round(fp.x + fp.w - STAIR_W, 2), y=rear.y, w=STAIR_W, d=min(STAIR_D, rear_d))
-        rear = Rect(x=rear.x, y=rear.y, w=round(rear.w - STAIR_W, 2), d=rear.d)
+    if stair_w is not None:  # stair at the right end of the rear band, same place on every floor
+        stair_rect = Rect(x=round(fp.x + fp.w - stair_w, 2), y=rear.y, w=stair_w, d=rear_d)
+        rear = Rect(x=rear.x, y=rear.y, w=round(rear.w - stair_w, 2), d=rear.d)
     # Alternate rooms between bands by area so both bands carry similar load.
     front_rooms: list[tuple[str, str, float]] = []
     rear_rooms: list[tuple[str, str, float]] = []
@@ -261,8 +330,9 @@ def _score(opt: LayoutOption) -> Score:
     ground = opt.floors[0]
     living = by_type.get("living", [])
     living_at_front = 1.0 if living and living[0].rect.y <= ground.footprint.y + 1e-6 else 0.0
-    area_match = 1 - sum(abs(r.rect.area - r.target_area_m2) / r.target_area_m2 for r in rooms) / len(rooms)
-    used = sum(r.rect.area for r in rooms)
+    clear = [(f.clear(r.rect).area, r.target_area_m2) for f in opt.floors for r in f.rooms]
+    area_match = 1 - sum(abs(a - target) / target for a, target in clear) / len(clear)
+    used = sum(a for a, _ in clear)
     efficiency = used / sum(f.footprint.area for f in opt.floors)
     total = 0.35 * adjacency + 0.15 * living_at_front + 0.3 * max(area_match, 0) + 0.2 * efficiency
     return Score(
@@ -274,9 +344,8 @@ def _score(opt: LayoutOption) -> Score:
     )
 
 
-def _mirror(floor: Floor) -> Floor:
-    """Flip a floor left-right inside its footprint (stair and wet wall move to the other side)."""
-    fp = floor.footprint
+def _mirror(floor: Floor, fp: Rect) -> Floor:
+    """Flip a floor left-right inside the ground footprint, so the floors stay lined up."""
 
     def flip(r: Rect) -> Rect:
         return Rect(x=round(2 * fp.x + fp.w - r.x - r.w, 2), y=r.y, w=r.w, d=r.d)
@@ -284,6 +353,7 @@ def _mirror(floor: Floor) -> Floor:
     rooms = [r.model_copy(update={"rect": flip(r.rect)}) for r in floor.rooms]
     return floor.model_copy(
         update={
+            "footprint": flip(floor.footprint),
             "rooms": rooms,
             "corridor": flip(floor.corridor) if floor.corridor else None,
             "stair": flip(floor.stair) if floor.stair else None,
@@ -306,20 +376,30 @@ def generate(brief: DesignBrief, n: int = 3, seed: int = 0, attempts: int = 90) 
 
     pack = load_pack(brief.rule_pack).for_plot(brief.plot_width_m, brief.plot_depth_m)
     per_floor = _split_floors(_room_list(brief), brief.floors)
-    corridor_w = pack.value("corridor.width.min", 1.0)
+    corridor_w = round(pack.value("corridor.width.min", 1.0) + INT_THICKNESS + 0.005, 2)  # 1 cm grid, up
+    stair_w = _stair_w(pack) if brief.floors > 1 else None
     plot = Rect(x=0, y=0, w=brief.plot_width_m, d=brief.plot_depth_m)
     found: dict[str, tuple[float, int, tuple[object, ...], LayoutOption]] = {}
     for k in range(attempts):
         rng = random.Random(seed * 10_000 + k)
-        fp = _footprint(brief, pack, per_floor, rng.choice([7.5, 8.5, 9.5]))
-        split = rng.choice([0.45, 0.5, 0.55, 0.6])
+        net_ratio = NET_RATIOS[k % len(NET_RATIOS)]
+        fp = _footprint(brief, pack, per_floor, rng.choice([7.5, 8.5, 9.5]), net_ratio)
+        split = rng.choice([0.45, 0.5, 0.525, 0.55, 0.6])
         mirrored = rng.random() < 0.5
         floors = [
-            _floor(fp, lvl, rooms, split, rng, corridor_w, stair=brief.floors > 1)
+            _floor(
+                _upper_footprint(fp, rooms, net_ratio, stair_w) if lvl else fp,
+                lvl,
+                rooms,
+                split,
+                rng,
+                corridor_w,
+                stair_w,
+            )
             for lvl, rooms in enumerate(per_floor)
         ]
         if mirrored:
-            floors = [_mirror(f) for f in floors]
+            floors = [_mirror(f, fp) for f in floors]
         opt = LayoutOption(id="", seed=seed * 10_000 + k, rule_pack=pack.id, plot=plot, floors=floors)
         if hard_failures(opt, brief, pack):
             continue
@@ -330,7 +410,9 @@ def generate(brief: DesignBrief, n: int = 3, seed: int = 0, attempts: int = 90) 
         )
         if key not in found:
             found[key] = (score.total, opt.seed, _signature(opt, mirrored), opt)
-    by_score = sorted(found.values(), key=lambda t: (-t[0], t[1]))
+    # Oversized rooms are only offered when nothing else works.
+    sensible = [t for t in found.values() if not _oversized(t[3])]
+    by_score = sorted(sensible or found.values(), key=lambda t: (-t[0], t[1]))
     # Fill n slots in passes: first options that differ in proportions or road-facing rooms, then
     # mirror images, then any other distinct layout.
     picked: list[tuple[tuple[object, ...], LayoutOption]] = []

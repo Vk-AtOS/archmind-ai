@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archmind.example/schemas/project-export-1.json",
+  "title": "ArchMind project export",
+  "description": "Schema version 1.x of the canonical project export. Lengths are metres, areas m2, volumes m3 unless a line states its own unit. Check results are pass, fail or unknown, kept as the check engine returned them. Layouts are the generator's own structure and are only constrained loosely here.",
+  "type": "object",
+  "required": ["format", "schema_version", "content_sha256", "content"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "archmind-project-export"},
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "content_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "content": {
+      "type": "object",
+      "required": ["units", "project", "rule_pack", "rate_table", "briefs"],
+      "additionalProperties": false,
+      "properties": {
+        "units": {
+          "type": "object",
+          "required": ["length", "area", "volume"],
+          "properties": {
+            "length": {"const": "m"},
+            "area": {"const": "m2"},
+            "volume": {"const": "m3"}
+          }
+        },
+        "project": {
+          "type": "object",
+          "required": ["id", "name", "location"],
+          "properties": {
+            "id": {"type": "string"},
+            "name": {"type": "string"},
+            "location": {"type": "string"}
+          }
+        },
+        "rule_pack": {
+          "type": "object",
+          "required": ["id", "version", "jurisdiction", "units", "status_note"],
+          "properties": {
+            "id": {"type": "string"},
+            "version": {"type": "string"},
+            "jurisdiction": {"type": "string"},
+            "units": {"const": "m"},
+            "status": {"enum": ["provisional", "verified"]},
+            "status_note": {"type": "string"}
+          }
+        },
+        "rate_table": {
+          "type": "object",
+          "required": ["id", "label", "status", "currency", "source"],
+          "properties": {
+            "id": {"type": "string"},
+            "label": {"type": "string"},
+            "status": {"enum": ["sample", "partner-supplied", "verified"]},
+            "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+            "source": {"type": "string"}
+          }
+        },
+        "briefs": {"type": "array", "items": {"$ref": "#/$defs/brief"}}
+      }
+    }
+  },
+  "$defs": {
+    "brief": {
+      "type": "object",
+      "required": ["id", "brief", "options"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "brief": {
+          "type": "object",
+          "required": ["plot_width_m", "plot_depth_m", "setbacks", "floors", "rooms", "rule_pack"],
+          "properties": {
+            "plot_width_m": {"type": "number"},
+            "plot_depth_m": {"type": "number"},
+            "setbacks": {"type": "object"},
+            "floors": {"enum": [1, 2]},
+            "rooms": {"type": "array"},
+            "rule_pack": {"type": "string"}
+          }
+        },
+        "options": {"type": "array", "items": {"$ref": "#/$defs/option"}}
+      }
+    },
+    "option": {
+      "type": "object",
+      "required": ["id", "label", "score", "generator_version", "layout", "checks", "quantities", "estimate"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "label": {"type": "string"},
+        "score": {"type": "number"},
+        "generator_version": {"type": "string"},
+        "layout": {
+          "type": "object",
+          "required": ["id", "seed", "rule_pack", "plot", "floors"],
+          "properties": {
+            "score": {
+              "type": ["object", "null"],
+              "required": ["total", "adjacency", "living_at_front", "area_match", "efficiency"]
+            },
+            "floors": {"type": "array", "minItems": 1}
+          }
+        },
+        "checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+        "summary": {
+          "type": "object",
+          "properties": {"tone": {"enum": ["verified", "neutral", "fail"]}, "text": {"type": "string"}}
+        },
+        "quantities": {
+          "type": "object",
+          "required": ["option_id", "version", "lines"],
+          "properties": {"lines": {"type": "array", "items": {"$ref": "#/$defs/quantity_line"}}}
+        },
+        "estimate": {
+          "type": "object",
+          "required": ["option_id", "rate_table", "currency", "lines", "total", "warnings", "label", "exclusions"],
+          "properties": {
+            "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+            "total": {"type": "number"},
+            "lines": {"type": "array", "items": {"$ref": "#/$defs/estimate_line"}},
+            "warnings": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "required": ["rule_id", "subject", "result", "measured", "limit", "unit", "rule_status"],
+      "properties": {
+        "rule_id": {"type": "string"},
+        "subject": {"type": "string"},
+        "result": {"enum": ["pass", "fail", "unknown"]},
+        "measured": {"type": ["number", "null"]},
+        "limit": {"type": ["number", "null"]},
+        "unit": {"type": "string"},
+        "rule_status": {"type": "string"}
+      }
+    },
+    "quantity_line": {
+      "type": "object",
+      "required": ["item_id", "description", "qty", "unit", "method"],
+      "properties": {
+        "item_id": {"type": "string"},
+        "description": {"type": "string"},
+        "qty": {"type": "number"},
+        "unit": {"type": "string"},
+        "method": {"type": "string"}
+      }
+    },
+    "estimate_line": {
+      "type": "object",
+      "required": ["item_id", "description", "qty", "unit", "rate", "amount"],
+      "properties": {
+        "item_id": {"type": "string"},
+        "description": {"type": "string"},
+        "qty": {"type": "number"},
+        "unit": {"type": "string"},
+        "rate": {"type": "number"},
+        "amount": {"type": "number"}
+      }
+    }
+  }
+}
