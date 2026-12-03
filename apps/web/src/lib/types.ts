@@ -2,7 +2,7 @@
 // OpenAPI-generated client once the API surface stops changing every week.
 
 export type Me = { id: string; email: string; name: string; org_id: string; role: string };
-export type Project = { id: string; name: string; location: string; rule_pack: string; rule_note: string; rate_table: string; created_at: string };
+export type Project = { id: string; name: string; location: string; rule_pack: string; rule_note: string; rule_pack_status: "provisional" | "verified"; rate_table: string; created_at: string };
 export type RateTable = { id: string; label: string; status: string; source: string; currency: string };
 export type RulePack = { id: string; jurisdiction: string; status_note: string };
 
@@ -12,6 +12,9 @@ export type OptionSummary = {
   score: number;
   failed_checks: number;
   unknown_checks: number;
+  rule_pack_status: "provisional" | "verified";
+  summary_tone: "verified" | "neutral" | "fail";
+  summary_text: string;
   built_up_m2: number;
   estimate_total: number;
   currency: string;
@@ -40,11 +43,15 @@ export type QuantityLine = { item_id: string; description: string; qty: number; 
 export type EstimateLine = { item_id: string; description: string; qty: number; unit: string; rate: number; amount: number };
 export type OptionDetail = {
   id: string;
+  project_id: string;
   label: string;
   layout: Layout;
   walls: Wall[];
   openings: Opening[];
   rule_note: string;
+  rule_pack_status: "provisional" | "verified";
+  summary_tone: "verified" | "neutral" | "fail";
+  summary_text: string;
   checks: Check[];
   quantities: { lines: QuantityLine[]; version: string };
   estimate: {
