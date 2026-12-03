@@ -59,7 +59,9 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     ok = verify_password(user.password_hash if user else DUMMY_HASH, body.password)
     if user is None or not user.active or m is None or not ok:
         db.add(LoginAttempt(email=email, ip=ip, ok=False))
-        audit(db, "auth.login_failed", None, None, email)
+        # Known users' failures belong to their organisation so its admins can see them; unknown
+        # e-mails stay unassigned. Only the stored event differs: the response is identical.
+        audit(db, "auth.login_failed", m.org_id if m else None, None, email)
         db.commit()
         raise HTTPException(401, "wrong email or password")
     db.add(LoginAttempt(email=email, ip=ip, ok=True))

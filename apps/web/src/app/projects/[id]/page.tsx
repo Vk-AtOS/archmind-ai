@@ -8,7 +8,9 @@ import DemoGuide from "@/components/DemoGuide";
 import FeedbackButton from "@/components/FeedbackButton";
 import { RatePicker } from "@/components/RateTables";
 import Shell from "@/components/Shell";
-import { api, errorText } from "@/lib/api";
+import NotFound from "@/components/NotFound";
+import { api, ApiError, errorText } from "@/lib/api";
+import { SUMMARY_STYLE } from "@/lib/summary";
 import { type BriefOut, type Me, money, type Project } from "@/lib/types";
 import { areaU, fromUnit, lenU, toUnit, useUnit } from "@/lib/units";
 
@@ -19,6 +21,7 @@ export default function ProjectPage() {
   const [project, setProject] = useState<Project | null>(null);
   const [briefs, setBriefs] = useState<BriefOut[] | null>(null);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -46,7 +49,9 @@ export default function ProjectPage() {
 
   const rateTable = project?.rate_table;
   useEffect(() => {
-    api<Project>(`/projects/${id}`).then(setProject, (e) => setError(errorText(e)));
+    api<Project>(`/projects/${id}`).then(setProject, (e) =>
+      e instanceof ApiError && e.status === 404 ? setMissing(true) : setError(errorText(e)),
+    );
   }, [id]);
   // Estimates on the cards depend on the project's rates, so they reload when the rates change.
   useEffect(() => {
@@ -96,6 +101,7 @@ export default function ProjectPage() {
     </div>
   );
 
+  if (missing) return <NotFound what="Project" />;
   return (
     <Shell>
       <div className="flex items-start justify-between">
@@ -106,7 +112,7 @@ export default function ProjectPage() {
       </div>
       <h1 className="mt-1 text-xl font-semibold">{project?.name ?? "…"}</h1>
       <p className="text-sm text-stone-500">
-        {project?.location || "No location"} · rule pack {project?.rule_pack} (provisional)
+        {project?.location || "No location"} · rule pack {project?.rule_pack} ({project?.rule_pack_status})
       </p>
       <p className="mb-6 text-sm text-amber-800" data-testid="rule-note">
         {project?.rule_note}
@@ -200,9 +206,8 @@ export default function ProjectPage() {
                       Score {o.score.toFixed(2)} · {areaU(o.built_up_m2, unit)} built-up
                     </div>
                     <div className="text-sm">{money(o.estimate_total, o.currency)} indicative</div>
-                    <div className={`mt-2 text-xs ${o.failed_checks ? "text-red-700" : "text-green-700"}`}>
-                      {o.failed_checks ? `${o.failed_checks} failed checks` : "All checks pass"}
-                      {o.unknown_checks ? ` · ${o.unknown_checks} unknown` : ""}
+                    <div className={`mt-2 text-xs ${SUMMARY_STYLE[o.summary_tone]}`} data-tone={o.summary_tone}>
+                      {o.summary_text}
                     </div>
                   </Link>
                 </li>
