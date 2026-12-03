@@ -6,13 +6,16 @@ import ifcopenshell.geom
 import numpy as np
 import pytest
 
+from archmind.design.brief import DesignBrief
+from archmind.design.checks import run_checks
 from archmind.design.drawings import plan_svg, schedule
 from archmind.design.estimate import RateTable, estimate, load_rates
 from archmind.design.geometry import Rect
 from archmind.design.ifc import build
 from archmind.design.layout import Floor, LayoutOption, Room, generate
 from archmind.design.quantities import compute
-from archmind.design.walls import walls
+from archmind.design.rules import load_pack
+from archmind.design.walls import stair_is_open, walls
 from tests.test_design import BRIEFS
 
 
@@ -148,3 +151,62 @@ def test_schedule_and_plan_show_clear_inside_sizes() -> None:
     assert living.depth_m == pytest.approx(3.77, abs=1e-3)  # outer wall on both sides
     assert living.area_m2 == pytest.approx(3.8275 * 3.77, abs=0.01)
     assert "14.4 m² (3.83 × 3.77 m)" in plan_svg(tiny(), 0)
+
+
+@pytest.mark.parametrize("b", [BRIEFS[0], BRIEFS[3], BRIEFS[8]])
+def test_stairs_are_open_to_the_corridor(b: DesignBrief) -> None:
+    """ARCH-167: a solid wall closed the stairs off from the corridor."""
+    opts = generate(b, n=3)
+    assert opts
+    for o in opts:
+        for f in o.floors:
+            assert f.stair and f.corridor
+            mid = f.stair.x + f.stair.w / 2
+            blocking = [w for w in walls(f) if w.y1 == w.y2 == round(f.stair.y, 2) and w.x1 < mid < w.x2]
+            assert not blocking
+            assert stair_is_open(f)
+        checks = run_checks(o, b, load_pack(b.rule_pack))
+        results = [c.result for c in checks if c.rule_id == "stair.reachable"]
+        assert results == ["pass"] * len(o.floors)
+    cut_off = opts[0].model_copy(deep=True)
+    stair = cut_off.floors[0].stair
+    assert stair
+    cut_off.floors[0].stair = stair.model_copy(update={"y": stair.y + 0.5, "d": stair.d - 0.5})
+    checks = run_checks(cut_off, b, load_pack(b.rule_pack))
+    assert [c.result for c in checks if c.rule_id == "stair.reachable"] == ["fail", "pass"]
+
+
+def test_plan_labels_the_outside_size() -> None:
+    """ARCH-168: the overall size was measured between wall centrelines."""
+    svg = plan_svg(tiny(), 0)  # 6 x 4 m between centrelines
+    assert ">6.23 m outside<" in svg and ">4.23 m<" in svg and ">outside<" in svg
+
+
+@pytest.mark.parametrize("b", [BRIEFS[0], BRIEFS[3], BRIEFS[8]])
+def test_no_unused_gap_behind_the_stairs(b: DesignBrief) -> None:
+    """ARCH-169: the stairs stopped at 3.0 m, which left a closed-off gap behind them."""
+    opts = generate(b, n=3)
+    assert opts
+    for f in (f for o in opts for f in o.floors):
+        assert f.stair
+        assert f.stair.y + f.stair.d == pytest.approx(f.footprint.y + f.footprint.d, abs=1e-6)
+
+
+@pytest.mark.parametrize("width", [6.0, 9.0, 20.0])
+def test_plan_title_fits_the_sheet(width: float) -> None:
+    """ARCH-175: on narrow plots the title text ran past its box and was cut off."""
+    opt = tiny().model_copy(
+        update={"plot": Rect(x=0, y=0, w=width, d=9), "rule_pack": "bengaluru-residential-v0"}
+    )
+    root = ET.fromstring(plan_svg(opt, 0, project="A very long project name " * 8))
+    ns = "{http://www.w3.org/2000/svg}"
+    sheet = float(root.attrib["width"])
+    texts = [t for t in root.iter(f"{ns}text") if t.attrib["x"] == "20"]
+    assert len(texts) == 3
+    for t in texts:  # 0.6 em per character, as the room labels use
+        assert 20 + 0.6 * float(t.attrib["font-size"]) * len(t.text or "") <= sheet - 10, t.text
+    words = " ".join(t.text or "" for t in texts)
+    assert "bengaluru-residential-v0" in words and "generator" in words and "blue: windows" in words
+    plot = next(r for r in root.iter(f"{ns}rect") if r.attrib.get("stroke") == "#999")
+    left, wide = float(plot.attrib["x"]), float(plot.attrib["width"])
+    assert left == pytest.approx(sheet - left - wide, abs=1)  # the plot stays in the middle

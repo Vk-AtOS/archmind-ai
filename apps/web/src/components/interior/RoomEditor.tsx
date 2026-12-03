@@ -30,6 +30,7 @@ export default function RoomEditor({ room, items, byId, issues, selected, editab
   const s = Math.min(560 / room.w, 460 / room.d);
   const W = room.w * s + 2 * PAD;
   const H = room.d * s + 2 * PAD;
+  const { front, rear, left, right } = room.inset;
   const X = (x: number) => PAD + x * s;
   const Y = (y: number) => PAD + (room.d - y) * s;
   const worst = (uid: string) => {
@@ -95,20 +96,34 @@ export default function RoomEditor({ room, items, byId, issues, selected, editab
       data-testid="room-editor"
       aria-label={`${room.name} plan editor`}
     >
-      <rect x={X(0)} y={Y(room.d)} width={room.w * s} height={room.d * s} fill="#faf8f4" stroke="#222" strokeWidth={4} />
+      <rect x={X(0)} y={Y(room.d)} width={room.w * s} height={room.d * s} fill="#444" />
+      <rect
+        x={X(left)}
+        y={Y(room.d - rear)}
+        width={(room.w - left - right) * s}
+        height={(room.d - front - rear) * s}
+        fill="#faf8f4"
+        data-testid="room-floor"
+      />
       {room.openings.map((o, i) => {
         const a = o.offset - o.width / 2;
         const b = o.offset + o.width / 2;
         const [x1, y1, x2, y2] =
-          o.side === "front" ? [a, 0, b, 0] : o.side === "rear" ? [a, room.d, b, room.d] : o.side === "left" ? [0, a, 0, b] : [room.w, a, room.w, b];
+          o.side === "front"
+            ? [a, front, b, front]
+            : o.side === "rear"
+              ? [a, room.d - rear, b, room.d - rear]
+              : o.side === "left"
+                ? [left, a, left, b]
+                : [room.w - right, a, room.w - right, b];
         const zone =
           o.side === "front"
-            ? [a, 0, b, o.width]
+            ? [a, front, b, front + o.width]
             : o.side === "rear"
-              ? [a, room.d - o.width, b, room.d]
+              ? [a, room.d - rear - o.width, b, room.d - rear]
               : o.side === "left"
-                ? [0, a, o.width, b]
-                : [room.w - o.width, a, room.w, b];
+                ? [left, a, left + o.width, b]
+                : [room.w - right - o.width, a, room.w - right, b];
         return (
           <g key={i}>
             {o.kind === "door" && (
