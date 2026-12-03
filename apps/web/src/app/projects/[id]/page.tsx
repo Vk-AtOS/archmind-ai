@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import BriefForm from "@/components/BriefForm";
 import DemoGuide from "@/components/DemoGuide";
 import FeedbackButton from "@/components/FeedbackButton";
 import { RatePicker } from "@/components/RateTables";
@@ -12,9 +13,7 @@ import NotFound from "@/components/NotFound";
 import { api, ApiError, errorText } from "@/lib/api";
 import { SUMMARY_STYLE } from "@/lib/summary";
 import { type BriefOut, type Me, money, type Project } from "@/lib/types";
-import { areaU, fromUnit, lenU, toUnit, useUnit } from "@/lib/units";
-
-const num = (f: FormData, k: string) => Number(f.get(k));
+import { areaU, lenU, useUnit } from "@/lib/units";
 
 export default function ProjectPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,7 +27,6 @@ export default function ProjectPage() {
   const [typed, setTyped] = useState("");
   const router = useRouter();
   const unit = useUnit();
-  const metres = (f: FormData, k: string) => Math.round(fromUnit(num(f, k), unit) * 1000) / 1000;
 
   useEffect(() => {
     api<Me>("/me").then(setMe, () => undefined);
@@ -58,48 +56,6 @@ export default function ProjectPage() {
     if (!rateTable) return;
     api<BriefOut[]>(`/projects/${id}/briefs`).then(setBriefs, (e) => setError(errorText(e)));
   }, [id, rateTable]);
-
-  async function generate(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const rooms = [
-      { type: "living" },
-      { type: "kitchen" },
-      { type: "bedroom", count: num(f, "bedrooms") },
-      { type: "bathroom", count: num(f, "bathrooms") },
-      ...(f.get("dining") ? [{ type: "dining" }] : []),
-    ];
-    const brief = {
-      plot_width_m: metres(f, "plot_width_m"),
-      plot_depth_m: metres(f, "plot_depth_m"),
-      setbacks: { front: metres(f, "front"), rear: metres(f, "rear"), left: metres(f, "left"), right: metres(f, "right") },
-      floors: num(f, "floors"),
-      rooms,
-    };
-    setBusy(true);
-    setError("");
-    try {
-      const created = await api<BriefOut>(`/projects/${id}/briefs`, { method: "POST", body: brief });
-      setBriefs((b) => [created, ...(b ?? [])]);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // Lengths are typed in the chosen unit and sent to the API in metres. Defaults round UP so that
-  // 3 m shows as 9.85 ft (3.0023 m), not 9.84 ft (2.9992 m), which would fail a 3 m minimum setback.
-  const lengthField = (name: string, label: string, metresValue: number) =>
-    field(name, `${label} (${unit})`, Math.ceil(toUnit(metresValue, unit) * 100 - 1e-9) / 100, unit === "cm" || unit === "mm" ? 1 : 0.01);
-  const field = (name: string, label: string, value: number, step = 0.1, min = 0) => (
-    <div>
-      <label className="label" htmlFor={name}>
-        {label}
-      </label>
-      <input key={`${name}-${unit}`} id={name} name={name} type="number" step={step} min={min} defaultValue={value} required className="input" />
-    </div>
-  );
 
   if (missing) return <NotFound what="Project" />;
   return (
@@ -150,41 +106,13 @@ export default function ProjectPage() {
         </div>
       )}
 
-      <form onSubmit={generate} className="card mb-8">
-        <h2 className="mb-3 font-medium">New brief</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {lengthField("plot_width_m", "Plot width", 12)}
-          {lengthField("plot_depth_m", "Plot depth", 15)}
-          <div>
-            <label className="label" htmlFor="floors">
-              Floors
-            </label>
-            <select id="floors" name="floors" defaultValue="2" className="input">
-              <option value="1">Ground only</option>
-              <option value="2">Ground + first</option>
-            </select>
-          </div>
-          <div />
-          {lengthField("front", "Front setback", 3)}
-          {lengthField("rear", "Rear setback", 1.5)}
-          {lengthField("left", "Left setback", 1)}
-          {lengthField("right", "Right setback", 1)}
-          {field("bedrooms", "Bedrooms", 3, 1, 1)}
-          {field("bathrooms", "Bathrooms", 2, 1, 1)}
-          <label className="flex items-center gap-2 self-end pb-2 text-sm">
-            <input type="checkbox" name="dining" defaultChecked /> Separate dining room
-          </label>
-        </div>
-        <p className="mt-3 text-xs text-stone-500">Living room and kitchen are always included.</p>
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        <button className="btn mt-4" disabled={busy}>
-          {busy ? "Generating…" : "Generate options"}
-        </button>
-      </form>
+      {error && (
+        <p role="alert" className="mb-4 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      <BriefForm projectId={id} onCreated={(created) => setBriefs((b) => [created, ...(b ?? [])])} />
 
       <h2 className="mb-3 font-medium">Briefs and options</h2>
       {briefs === null ? (

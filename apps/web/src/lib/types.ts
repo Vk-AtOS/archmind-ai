@@ -69,3 +69,6 @@ export type OptionDetail = {
 
 export const money = (v: number, currency: string) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(v);
+
+/** What the project's rule pack asks for on a plot, in metres (GET /projects/{id}/default-setbacks). */
+export type DefaultSetbacks = { front: number; rear: number; left: number; right: number; source: string };
