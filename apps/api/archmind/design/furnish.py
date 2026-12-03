@@ -29,15 +29,19 @@ WET = {"bathroom", "kitchen"}
 ROT_FOR_WALL: dict[Side, Rot] = {"front": 0, "rear": 180, "left": 270, "right": 90}
 
 
-def _wall_spots(it: CatalogItem, ri: RoomInfo, inset: float = 0.06) -> list[tuple[float, float, Rot]]:
+def _wall_spots(it: CatalogItem, ri: RoomInfo) -> list[tuple[float, float, Rot]]:
     out: list[tuple[float, float, Rot]] = []
     for side, rot in ROT_FOR_WALL.items():
         sw, sd = (it.d, it.w) if rot in (90, 270) else (it.w, it.d)
         along = sw if side in ("front", "rear") else sd
-        length = ri.w if side in ("front", "rear") else ri.d
-        n = int((length - 2 * inset - along) / STEP)
+        inset = ri.inset[side]
+        if side in ("front", "rear"):
+            start, end = ri.inset["left"], ri.w - ri.inset["right"]
+        else:
+            start, end = ri.inset["front"], ri.d - ri.inset["rear"]
+        n = math.floor((end - start - along) / STEP)
         for i in range(max(n + 1, 0)):
-            c = inset + along / 2 + i * STEP
+            c = start + along / 2 + i * STEP
             x, y = {
                 "front": (c, inset + sd / 2),
                 "rear": (c, ri.d - inset - sd / 2),

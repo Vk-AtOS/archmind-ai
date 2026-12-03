@@ -3,11 +3,11 @@ gross wall areas (openings not deducted), no foundations or MEP. See ARCH-84 for
 
 from pydantic import BaseModel
 
+from archmind.design.geometry import SLAB_DEPTH
 from archmind.design.layout import LayoutOption
-from archmind.design.walls import STOREY_HEIGHT, openings, walls
+from archmind.design.walls import STOREY_HEIGHT, WINDOW_H, openings, walls
 
 QUANTITY_VERSION = "0.1.0"
-SLAB_DEPTH = 0.15
 
 
 class QuantityLine(BaseModel):
@@ -30,6 +30,7 @@ class Quantities(BaseModel):
 def compute(opt: LayoutOption) -> Quantities:
     ext_len = int_len = ext_vol = int_vol = 0.0
     doors = windows = 0
+    window_area = 0.0
     for f in opt.floors:
         for w in walls(f):
             vol = w.length * STOREY_HEIGHT * w.thickness
@@ -44,12 +45,21 @@ def compute(opt: LayoutOption) -> Quantities:
                 doors += 1
             else:
                 windows += 1
-    built_up = sum(f.footprint.area for f in opt.floors)
-    carpet = sum(r.rect.area for f in opt.floors for r in f.rooms)
-    roof = opt.floors[-1].footprint.area
+                window_area += o.width * WINDOW_H
+    built_up = sum(f.outer.area for f in opt.floors)
+    carpet = sum(f.clear(r.rect).area for f in opt.floors for r in f.rooms)
+    flooring = carpet + sum(f.clear(x).area for f in opt.floors for x in (f.corridor, f.stair) if x)
+    # Each floor has a slab over all of it, including the part under a terrace.
+    slab = built_up
     q = [
-        ("built_up_area", "Built-up area (all floors)", built_up, "m2", "sum of footprint areas"),
-        ("carpet_area", "Carpet area (rooms)", carpet, "m2", "sum of room centreline areas"),
+        (
+            "built_up_area",
+            "Built-up area (all floors)",
+            built_up,
+            "m2",
+            "to the outer face of external walls",
+        ),
+        ("carpet_area", "Carpet area (rooms)", carpet, "m2", "room areas between wall faces"),
         ("ext_wall_length", "External wall length", ext_len, "m", "centreline, all floors"),
         ("int_wall_length", "Internal wall length", int_len, "m", "centreline, all floors"),
         (
@@ -70,18 +80,24 @@ def compute(opt: LayoutOption) -> Quantities:
         (
             "slab_area",
             "RCC slab area (floors above ground + roof)",
-            built_up - opt.floors[0].footprint.area + roof,
+            slab,
             "m2",
-            "footprints of upper floors plus roof",
+            "over every floor, including under any terrace",
         ),
         (
             "slab_volume",
             "RCC slab volume",
-            (built_up - opt.floors[0].footprint.area + roof) * SLAB_DEPTH,
+            slab * SLAB_DEPTH,
             "m3",
             f"slab area x {SLAB_DEPTH} m",
         ),
-        ("flooring_area", "Flooring area", built_up, "m2", "built-up area (includes corridor and stair)"),
+        (
+            "flooring_area",
+            "Flooring area",
+            flooring,
+            "m2",
+            "rooms, corridor and stair, between wall faces",
+        ),
         (
             "plaster_area",
             "Plaster area",
@@ -89,7 +105,8 @@ def compute(opt: LayoutOption) -> Quantities:
             "m2",
             "both faces of every wall, gross",
         ),
-        ("door_count", "Doors", doors, "no", "one per room plus main entrance"),
+        ("door_count", "Doors", doors, "no", "one per room, plus the main entrance and any terrace door"),
+        ("window_area", "Window area", window_area, "m2", f"window widths x {WINDOW_H} m"),
         ("window_count", "Windows", windows, "no", "one per external room edge"),
     ]
     return Quantities(

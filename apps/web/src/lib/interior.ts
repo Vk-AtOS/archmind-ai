@@ -1,5 +1,6 @@
 // Interior studio types (mirror apps/api/archmind/design/interior.py) and room-local geometry.
 // Positions: metres from the room's front-left corner (front = road side), item centre.
+// That corner is on the wall centrelines; room.inset is the distance from there to each wall face.
 // rot 0 faces +y (back to the front wall), 90 faces -x, 180 faces -y, 270 faces +x.
 
 export type Rot = 0 | 90 | 180 | 270;
@@ -49,7 +50,7 @@ export type RoomFinish = {
 };
 export type Interior = { theme: string; rooms: Record<string, RoomFinish>; items: Placement[] };
 export type OpeningInfo = { kind: "door" | "window"; side: Side; offset: number; width: number };
-export type RoomInfo = { id: string; name: string; type: string; floor: number; x: number; y: number; w: number; d: number; openings: OpeningInfo[] };
+export type RoomInfo = { id: string; name: string; type: string; floor: number; x: number; y: number; w: number; d: number; inset: Record<Side, number>; openings: OpeningInfo[] };
 export type FitIssue = { uid: string | null; room_id: string; rule: string; result: "warn" | "fail"; message: string };
 export type CostLine = { group: string; description: string; qty: number; unit: string; rate: number; amount: number };
 export type InteriorOut = {
@@ -97,14 +98,14 @@ export function standHeight(p: Placement, items: Placement[], byId: Map<string, 
 
 /** Snap a wall-hung item's back against the nearest wall, facing into the room. */
 export function snapToWall(it: CatalogItem, x: number, y: number, room: RoomInfo): { x: number; y: number; rot: Rot } {
-  const inset = 0.06;
   const dist: [Side, number][] = [
-    ["front", y],
-    ["rear", room.d - y],
-    ["left", x],
-    ["right", room.w - x],
+    ["front", y - room.inset.front],
+    ["rear", room.d - room.inset.rear - y],
+    ["left", x - room.inset.left],
+    ["right", room.w - room.inset.right - x],
   ];
   const side = dist.sort((a, b) => a[1] - b[1])[0][0];
+  const inset = room.inset[side];
   const rot: Rot = { front: 0, rear: 180, left: 270, right: 90 }[side] as Rot;
   const [sw, sd] = size(it, rot);
   if (side === "front") return { x, y: inset + sd / 2, rot };

@@ -3,6 +3,10 @@
 from pydantic import BaseModel
 
 EPS = 1e-6
+EXT_THICKNESS = 0.23  # ponytail: one-brick external wall; make a rule-pack/spec value per market
+INT_THICKNESS = 0.115  # half-brick partition
+STOREY_HEIGHT = 3.0
+SLAB_DEPTH = 0.15
 
 
 class Rect(BaseModel):
@@ -18,6 +22,9 @@ class Rect(BaseModel):
     @property
     def min_side(self) -> float:
         return min(self.w, self.d)
+
+    def grow(self, m: float) -> "Rect":
+        return Rect(x=self.x - m, y=self.y - m, w=self.w + 2 * m, d=self.d + 2 * m)
 
     def overlaps(self, o: "Rect") -> bool:
         return (

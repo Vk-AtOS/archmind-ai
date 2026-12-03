@@ -6,6 +6,7 @@ centre, rotation in 90-degree steps. rot 0 puts the item's back towards the fron
 """
 
 import json
+import math
 from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
@@ -13,13 +14,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from archmind.design.geometry import SLAB_DEPTH
 from archmind.design.layout import LayoutOption, Room
-from archmind.design.walls import STOREY_HEIGHT, openings
+from archmind.design.walls import DOOR_H, STOREY_HEIGHT, WINDOW_H, openings
 
 CATALOG = Path(__file__).parent / "interiors" / "catalog.json"
-INSET = 0.06  # ponytail: half an internal wall; external walls are thicker, the check is concept-level
-WALL_H = STOREY_HEIGHT - 0.15  # clear height below the slab
-DOOR_H, WINDOW_H = 2.1, 1.2
+FIT_TOL = 0.001  # positions are stored to the millimetre, wall faces fall on half millimetres
+WALL_H = STOREY_HEIGHT - SLAB_DEPTH  # clear height below the slab
 Side = Literal["front", "rear", "left", "right"]
 Rot = Literal[0, 90, 180, 270]
 HEX = r"^#[0-9a-fA-F]{6}$"
@@ -169,6 +170,9 @@ class RoomInfo(BaseModel):
     y: float
     w: float
     d: float
+    # Wall centreline to wall face, per side. x, y, w, d stay on the centrelines because saved
+    # furniture positions are measured from that corner.
+    inset: dict[Side, float]
     openings: list[OpeningInfo]
 
 
@@ -210,6 +214,7 @@ def room_info(layout: LayoutOption) -> list[RoomInfo]:
         ops = openings(f)
         for r in f.rooms:
             rc = r.rect
+            c = f.clear(rc)
             infos = []
             for o in ops:
                 side: Side
@@ -244,6 +249,12 @@ def room_info(layout: LayoutOption) -> list[RoomInfo]:
                     y=rc.y,
                     w=rc.w,
                     d=rc.d,
+                    inset={
+                        "front": round(c.y - rc.y, 4),
+                        "rear": round(rc.y + rc.d - c.y - c.d, 4),
+                        "left": round(c.x - rc.x, 4),
+                        "right": round(rc.x + rc.w - c.x - c.w, 4),
+                    },
                     openings=infos,
                 )
             )
@@ -277,17 +288,18 @@ def overlap(a: Box, b: Box, tol: float = 0.005) -> bool:
     return a[0] < b[2] - tol and b[0] < a[2] - tol and a[1] < b[3] - tol and b[1] < a[3] - tol
 
 
-def inside(b: Box, ri: RoomInfo, inset: float = INSET) -> bool:
+def inside(b: Box, ri: RoomInfo) -> bool:
     return (
-        b[0] >= inset - 1e-6
-        and b[1] >= inset - 1e-6
-        and b[2] <= ri.w - inset + 1e-6
-        and b[3] <= ri.d - inset + 1e-6
+        b[0] >= ri.inset["left"] - FIT_TOL
+        and b[1] >= ri.inset["front"] - FIT_TOL
+        and b[2] <= ri.w - ri.inset["right"] + FIT_TOL
+        and b[3] <= ri.d - ri.inset["rear"] + FIT_TOL
     )
 
 
 def opening_zone(o: OpeningInfo, ri: RoomInfo, depth: float) -> Box:
     a, b = o.offset - o.width / 2, o.offset + o.width / 2
+    depth += ri.inset[o.side]  # measured from the wall face
     return {
         "front": (a, 0.0, b, depth),
         "rear": (a, ri.d - depth, b, ri.d),
@@ -301,7 +313,8 @@ def _span(b: Box, side: Side) -> tuple[float, float]:
 
 
 def _gap_to_wall(b: Box, side: Side, ri: RoomInfo) -> float:
-    return {"front": b[1], "rear": ri.d - b[3], "left": b[0], "right": ri.w - b[2]}[side]
+    gap = {"front": b[1], "rear": ri.d - b[3], "left": b[0], "right": ri.w - b[2]}[side]
+    return gap - ri.inset[side]
 
 
 def item_issues(p: Placement, others: list[Placement], ri: RoomInfo, room_type: str) -> list[FitIssue]:
@@ -320,7 +333,7 @@ def item_issues(p: Placement, others: list[Placement], ri: RoomInfo, room_type: 
         add("item.inside_room", "fail", "sticks out of the room")
     if it.layer == "wall":
         side = back_side(p.rot)
-        if _gap_to_wall(b, side, ri) > 0.15 + INSET:
+        if _gap_to_wall(b, side, ri) > 0.15:
             add("item.on_wall", "fail", "must hang on a wall: move it against one")
         lo, hi = _span(b, side)
         for o in ri.openings:
@@ -382,8 +395,14 @@ def fit_issues(layout: LayoutOption, interior: Interior) -> list[FitIssue]:
     return out
 
 
+def _clear_size(ri: RoomInfo) -> tuple[float, float]:
+    i = ri.inset
+    return ri.w - i["left"] - i["right"], ri.d - i["front"] - i["rear"]
+
+
 def _wall_areas(ri: RoomInfo) -> dict[Side, float]:
-    lengths: dict[Side, float] = {"front": ri.w, "rear": ri.w, "left": ri.d, "right": ri.d}
+    w, d = _clear_size(ri)
+    lengths: dict[Side, float] = {"front": w, "rear": w, "left": d, "right": d}
     areas = {s: v * WALL_H for s, v in lengths.items()}
     for o in ri.openings:
         areas[o.side] -= o.width * (DOOR_H if o.kind == "door" else WINDOW_H)
@@ -419,7 +438,7 @@ def cost(layout: LayoutOption, interior: Interior) -> InteriorCost:
         for side, a in _wall_areas(ri).items():
             fid = rf.feature if rf.feature and rf.feature_side == side else rf.wall
             wall_m2[fid] = wall_m2.get(fid, 0.0) + a
-        floor_m2[rf.floor] = floor_m2.get(rf.floor, 0.0) + ri.w * ri.d
+        floor_m2[rf.floor] = floor_m2.get(rf.floor, 0.0) + math.prod(_clear_size(ri))
     for fid, a in sorted(wall_m2.items()):
         f = cat.wall(fid)
         lines.append(

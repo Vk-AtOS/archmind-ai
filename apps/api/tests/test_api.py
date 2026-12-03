@@ -5,6 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from archmind.cli import create_admin
+from archmind.design.layout import LayoutOption
+from archmind.design.walls import openings, walls
 
 PW = "correct-horse-battery"
 BRIEF = {
@@ -233,3 +235,29 @@ def test_reviewers_rate_layouts_and_summary_groups_by_generator(client: TestClie
     other, _ = org_admin(client)
     assert other.put(url, json=scores).status_code == 404
     assert other.get("/api/v1/ratings/summary").json() == []
+
+
+def test_project_uses_the_chosen_rule_pack(client: TestClient) -> None:
+    assert client.get("/api/v1/rule-packs").status_code == 401
+    a, _ = org_admin(client)
+    pack = "bengaluru-residential-v0"
+    assert pack in {p["id"] for p in a.get("/api/v1/rule-packs").json()}
+    assert a.post("/api/v1/projects", json={"name": "X", "rule_pack": "nowhere-v0"}).status_code == 422
+    pr = a.post("/api/v1/projects", json={"name": "B", "rule_pack": pack}).json()
+    assert pr["rule_pack"] == pack and "Not covered" in pr["rule_note"]
+    b = a.post(f"/api/v1/projects/{pr['id']}/briefs", json=BRIEF).json()
+    opt = a.get(f"/api/v1/options/{b['options'][0]['id']}").json()
+    assert opt["layout"]["rule_pack"] == pack and opt["rule_note"] == pr["rule_note"]
+
+
+def test_option_sends_the_walls_and_openings_the_plan_uses(client: TestClient) -> None:
+    """ARCH-179: the 3D view made up its own walls, with no corridor, doors or windows."""
+    a, _ = org_admin(client)
+    pr = a.post("/api/v1/projects", json={"name": "3D"}).json()
+    option = a.post(f"/api/v1/projects/{pr['id']}/briefs", json=BRIEF).json()["options"][0]
+    opt = a.get(f"/api/v1/options/{option['id']}").json()
+    layout = LayoutOption.model_validate(opt["layout"])
+    want = [w for f in layout.floors for w in walls(f)]
+    assert [(w["id"], w["thickness"]) for w in opt["walls"]] == [(w.id, w.thickness) for w in want]
+    assert {w["thickness"] for w in opt["walls"]} == {0.23, 0.115}
+    assert [o["id"] for o in opt["openings"]] == [o.id for f in layout.floors for o in openings(f)]
