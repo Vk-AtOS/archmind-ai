@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from archmind.db import utcnow
 from archmind.models import (
     ActualCost,
+    AssistantMessage,
     Brief,
     DesignOption,
     IdempotencyKey,
@@ -40,6 +41,7 @@ class Footprint:
     feedback: int = 0  # pilot feedback about the project or one of its options (ARCH-109)
     usage_events: int = 0
     idempotency_keys: int = 0  # stored responses of Idempotency-Key requests (ARCH-195)
+    assistant_messages: int = 0  # chat sidebar messages on the project's options (ARCH-201)
 
     def as_meta(self) -> dict[str, int]:
         return {
@@ -52,6 +54,7 @@ class Footprint:
             "feedback": self.feedback,
             "usage_events": self.usage_events,
             "idempotency_keys": self.idempotency_keys,
+            "assistant_messages": self.assistant_messages,
         }
 
 
@@ -93,6 +96,7 @@ def footprint(db: Session, project_id: uuid.UUID) -> Footprint:
             select(func.count()).select_from(IdempotencyKey).where(IdempotencyKey.project_id == project_id)
         )
         or 0,
+        assistant_messages=_count(db, AssistantMessage, AssistantMessage.option_id, opts),
     )
 
 
@@ -124,7 +128,7 @@ def delete_project(
     # Stored Idempotency-Key responses hold the project's name, location and brief (ARCH-195).
     db.execute(delete(IdempotencyKey).where(IdempotencyKey.project_id == pr.id))
     if opts:
-        for model in (OptionInterior, LayoutRating, ActualCost):
+        for model in (OptionInterior, LayoutRating, ActualCost, AssistantMessage):
             db.execute(delete(model).where(model.option_id.in_(opts)))
         db.execute(delete(DesignOption).where(DesignOption.id.in_(opts)))
     db.execute(delete(Brief).where(Brief.project_id == pr.id))

@@ -239,4 +239,19 @@ class OptionInterior(Base):
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class AssistantMessage(Base):
+    """One message of the chat sidebar (ARCH-201). Stored against the option it was sent on; a revision shows
+    its ancestors' earlier messages (archmind/assistant/service.py). content holds the text, an optional
+    proposal and citations: never an API key, a project name or a location."""
+
+    __tablename__ = "assistant_messages"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_id)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    option_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("design_options.id"), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    role: Mapped[str] = mapped_column(String(16))  # user | assistant
+    content: Mapped[dict[str, Any]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
 from archmind.knowledge import models as _knowledge_models  # noqa: E402, F401  (registers tables)
