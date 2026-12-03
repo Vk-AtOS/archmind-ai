@@ -59,3 +59,12 @@ def test_api_and_export_carry_the_provisional_summary(client: TestClient) -> Non
     assert exp["content"]["rule_pack"]["status"] == "provisional"
     opt = exp["content"]["briefs"][0]["options"][0]
     assert opt["summary"]["tone"] != "verified" and "pass" not in opt["summary"]["text"].lower()
+
+
+def test_summary_text_is_a_clause_with_no_final_full_stop() -> None:
+    """ARCH-196: clients put the text before ' . Indicative cost' or ' · rule pack'; a full stop at the end of
+    it printed 'architect.. Indicative' in the report and 'architect. · 2 unknown' on the cards."""
+    for statuses in (("provisional",), ("verified", "internal"), ()):
+        for fails, unknowns in ((0, 0), (0, 2), (3, 0), (3, 2)):
+            text = check_summary(_pack(*statuses), fails, unknowns).text
+            assert not text.endswith(".") and ". ·" not in text and ".." not in text, text
