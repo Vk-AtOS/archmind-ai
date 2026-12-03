@@ -18,7 +18,7 @@ def utcnow() -> datetime:
 
 @cache
 def engine() -> Engine:
-    return create_engine(settings.database_url, pool_pre_ping=True)
+    return create_engine(settings.database_url, pool_pre_ping=True, connect_args={"connect_timeout": 3})
 
 
 @cache

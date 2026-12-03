@@ -20,7 +20,8 @@ export default async function Home() {
     <main className="mx-auto mt-24 max-w-xl px-4">
       <h1 className="text-3xl font-semibold">ArchMind</h1>
       <p className="mt-2 text-stone-600">
-        Plot and brief to a rule-compliant house design with a build cost, checked and traceable.
+        Turn a plot and a list of rooms into first-draft house layouts, with basic rule checks and an indicative partial
+        estimate. Concept only, not for construction: a qualified professional must check every design.
       </p>
       <Link href="/login" className="btn mt-6">
         Sign in
