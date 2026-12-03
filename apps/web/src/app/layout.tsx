@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "ArchMind",
-  description: "Plot and brief to a checked house design with a build cost.",
+  description: "First-draft house layouts with basic rule checks and an indicative partial estimate. Concept only, not for construction.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

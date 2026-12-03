@@ -190,3 +190,23 @@ def test_no_unused_gap_behind_the_stairs(b: DesignBrief) -> None:
     for f in (f for o in opts for f in o.floors):
         assert f.stair
         assert f.stair.y + f.stair.d == pytest.approx(f.footprint.y + f.footprint.d, abs=1e-6)
+
+
+@pytest.mark.parametrize("width", [6.0, 9.0, 20.0])
+def test_plan_title_fits_the_sheet(width: float) -> None:
+    """ARCH-175: on narrow plots the title text ran past its box and was cut off."""
+    opt = tiny().model_copy(
+        update={"plot": Rect(x=0, y=0, w=width, d=9), "rule_pack": "bengaluru-residential-v0"}
+    )
+    root = ET.fromstring(plan_svg(opt, 0, project="A very long project name " * 8))
+    ns = "{http://www.w3.org/2000/svg}"
+    sheet = float(root.attrib["width"])
+    texts = [t for t in root.iter(f"{ns}text") if t.attrib["x"] == "20"]
+    assert len(texts) == 3
+    for t in texts:  # 0.6 em per character, as the room labels use
+        assert 20 + 0.6 * float(t.attrib["font-size"]) * len(t.text or "") <= sheet - 10, t.text
+    words = " ".join(t.text or "" for t in texts)
+    assert "bengaluru-residential-v0" in words and "generator" in words and "blue: windows" in words
+    plot = next(r for r in root.iter(f"{ns}rect") if r.attrib.get("stroke") == "#999")
+    left, wide = float(plot.attrib["x"]), float(plot.attrib["width"])
+    assert left == pytest.approx(sheet - left - wide, abs=1)  # the plot stays in the middle
