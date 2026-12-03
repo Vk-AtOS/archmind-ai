@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import ActualCost from "@/components/ActualCost";
+import ChatPanel, { useChatOpen } from "@/components/chat/ChatPanel";
 import DemoGuide from "@/components/DemoGuide";
 import FeedbackButton from "@/components/FeedbackButton";
 import RateLayout from "@/components/RateLayout";
@@ -32,6 +33,7 @@ export default function OptionPage() {
   const [floor, setFloor] = useState(0);
   const [floor3d, setFloor3d] = useState<number | "all">(0);
   const unit = useUnit();
+  const [chatOpen, setChatOpen] = useChatOpen();
 
   useEffect(() => {
     api<OptionDetail>(`/options/${id}`).then((o) => {
@@ -82,6 +84,8 @@ export default function OptionPage() {
   }
 
   return (
+    <>
+    <div className={chatOpen ? "md:pr-[380px]" : ""}>
     <Shell>
       <div className="flex items-start justify-between">
         <button onClick={() => history.back()} className="text-sm text-stone-500 hover:underline">
@@ -266,5 +270,8 @@ export default function OptionPage() {
         <ThermalCard optionId={opt.id} />
       </div>
     </Shell>
+    </div>
+    <ChatPanel optionId={opt.id} open={chatOpen} setOpen={setChatOpen} />
+    </>
   );
 }

@@ -98,3 +98,76 @@ export type KnowledgeCard = KnowledgeSource & { passages: { id: string; heading:
 
 /** What the project's rule pack asks for on a plot, in metres (GET /projects/{id}/default-setbacks). */
 export type DefaultSetbacks = { front: number; rear: number; left: number; right: number; source: string };
+
+// Chat assistant (ARCH-201): mirrors archmind/assistant/schemas.py and routers/assistant.py.
+export type EditOp = Record<string, unknown> & { op: "move_wall" | "resize_room" | "change_brief" };
+export type TemperatureDifference = {
+  annual_mean_k: number;
+  display: string;
+  direction: "warmer" | "cooler" | "no change";
+  hottest_month_k: number;
+  heat_loss_w_k: number;
+  before_c: number;
+  after_c: number;
+  orientation_assumed: boolean;
+  orientation_note: string;
+  caveat: string;
+  unverified_figures: number;
+};
+export type ChatCheckLine = { rule_id: string; subject: string; measured_after: number | null; limit: number | null; unit: string; provisional: boolean };
+export type ChatChecks = {
+  newly_failing: ChatCheckLine[];
+  newly_resolved: ChatCheckLine[];
+  unchanged_count: number;
+  summary_before: string;
+  summary_after: string;
+};
+export type ChatCost = { currency: string; total_before: number; total_after: number; delta: number; label: string };
+export type ChatRoomChange = { room_id: string; name: string; floor: number; status: string; before: string; after: string };
+export type ChatAlternative = { label: string; rooms: number; floors: number; checks: ChatChecks; cost: ChatCost; temperature: TemperatureDifference | null };
+export type ChatProposal = {
+  ok: boolean;
+  refused: { code: string; message: string } | null;
+  op: EditOp | null;
+  kind: "revision" | "regeneration" | null;
+  summary: string;
+  notes: string[];
+  rooms: ChatRoomChange[];
+  checks: ChatChecks | null;
+  cost: ChatCost | null;
+  temperature: TemperatureDifference | null;
+  alternatives: ChatAlternative[];
+};
+export type ChatCitation = {
+  passage_id: string;
+  heading: string;
+  text: string;
+  source_id: string;
+  title: string;
+  publisher: string;
+  source_url: string;
+  source_date: string;
+  licence: string;
+  jurisdiction: string;
+  kind: string;
+  status: string;
+  source_opened: boolean;
+  marker: string;
+};
+export type ChatMessage = {
+  id: string;
+  option_id: string;
+  role: "user" | "assistant";
+  text: string;
+  proposal: ChatProposal | null;
+  citations: ChatCitation[];
+  provider: string;
+  created_at: string;
+};
+export type ChatState = {
+  provider: { name: string; label: string; unavailable: string | null };
+  can_edit: boolean;
+  messages: ChatMessage[];
+  examples: string[];
+  max_chars: number;
+};
