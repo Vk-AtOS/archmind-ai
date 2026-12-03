@@ -213,3 +213,10 @@ def test_the_mock_needs_no_network(ctx: ToolContext, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(socket.socket, "connect", no)
     assert M.reply(ctx, "extend the right wall of the living room by 1 mm", []).proposal is not None
     assert Path(__file__).exists()
+
+
+def test_the_whole_house_footprint(ctx: ToolContext) -> None:
+    got = op_of(ctx, "extend the front wall of the house by 1 cm")
+    assert got == {"op": "move_wall", "room_id": None, "floor": 0, "side": "front", "distance_mm": 10}
+    up = op_of(ctx, "extend the rear wall of the house on the first floor by 1 cm")
+    assert up is not None and up["floor"] == 1
