@@ -76,3 +76,14 @@ In short: ArchMind makes first-draft, concept-level house layouts with basic rul
 | Project export is not an import: nothing reads the JSON export back in. Retention is off by default (`ARCHMIND_RETENTION_DAYS=0`) and only lists projects until someone runs it with `--delete`. Nothing schedules it. Backups are outside both. | `retention.py`, `cli.py`; [data-export.md](data-export.md). |
 | `Idempotency-Key` is accepted on two writes only: creating a project and creating a brief. Keys expire after 24 hours; expired rows are removed when the organisation next sends a key or when an operator runs `purge-idempotency` (nothing schedules it), and deleting a project deletes its keys. Copies in backups are not removed. | `routers/projects.py`, `idempotency.py`; see Known limits in [operations.md](operations.md). |
 | Backups are only as good as the last restore test. The restore scripts were not exercised against the real compose stack when they were written. | [backup-restore.md](backup-restore.md), "Verification status". |
+
+## 7. Indoor temperature model (ARCH-199)
+
+| Limit | Evidence |
+|---|---|
+| The indoor temperature is an indicative monthly mean from a simplified steady-state model of one free-running zone. It is not a comfort, energy or code assessment and says nothing about hourly or peak temperatures. | `LABEL` in `design/thermal/assess.py`; [thermal-model.md](thermal-model.md). |
+| It has no thermal mass, utilisation factor, night ventilation, shading by neighbours or overhangs, and no thermal bridges. Heavy masonry will behave differently from the monthly mean. | `SIMPLIFICATIONS` in `design/thermal/data.py`; `test_result_states_simplifications_and_label`. |
+| Several inputs are placeholders marked `verified: false` (air change rate, internal gains, frame fraction, shading factor, absorptances, some thicknesses, soil). The result lists them in `unverified_figures` and the web card marks them. Absolute temperatures should not be quoted. | `design/thermal/data.py`; `test_assumptions_are_complete_and_sourced`. |
+| Climate is Bengaluru only, from gridded NASA POWER data, not an IMD station normal. | `NASA` source in `design/thermal/data.py`. |
+| The brief has no plot orientation. The front is assumed to face south unless the user picks a side, and the result says so. | `orientation.assumed`; `test_orientation_mapping_and_assumed_flag`. |
+| Window area is sized to a whole centimetre by the layout code, so tiny wall moves change window gain in steps. | `openings()` in `design/walls.py`. |
