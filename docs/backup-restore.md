@@ -2,13 +2,15 @@
 
 ## What is backed up
 
-All ArchMind data is in one PostgreSQL database (`archmind` in the compose service `postgres`, volume `pgdata`). This includes users, password hashes, sessions, projects, briefs, design options, rate tables, ratings, interiors and the audit log.
+All ArchMind data is in one PostgreSQL database (`archmind` in the compose service `postgres`, volume `pgdata`). This includes users, password hashes, sessions, projects, briefs, design options, rate tables, ratings, actual costs, interiors, pilot feedback (`pilot_feedback`), usage events (`usage_events`), stored Idempotency-Key responses (`idempotency_keys`) and the audit log.
 
-There are no stored files. The code has no upload or object-store path. The `ARCHMIND_S3_*` settings exist but nothing reads them, and the compose stack has no MinIO. If file storage is added later, this runbook and the scripts must be extended.
+New tables are covered without changing the scripts. `backup.sh` dumps the whole database with `pg_dump`, so every table in it is in the dump. It records the row count of every base table in the `public` schema, found by querying `information_schema` at run time, and `restore.sh` compares those counts after the restore. The three tables above appear in the `.counts` file like any other (check: `grep -E '^(pilot_feedback|usage_events|idempotency_keys)\|' archmind-*.counts`). Nothing is listed by name in the scripts.
 
-Redis is not a data store here. Nothing connects to it today. It is not backed up.
+There are no stored files. The code has no upload or object-store path (`archmind.retention.stored_files` returns an empty list), and the compose stack has no MinIO. The S3 settings were removed. If file storage is added later, this runbook and the scripts must be extended.
 
-Not backed up: the code, the images, and `.env` files. Keep those in git and in your own secret store.
+There is no Redis in the compose stack, so there is nothing to back up for it.
+
+Not backed up: the code, the images, and `.env` files (they hold settings such as `ARCHMIND_METRICS_TOKEN`). Keep those in git and in your own secret store.
 
 ## Scripts
 
@@ -19,7 +21,7 @@ Not backed up: the code, the images, and `.env` files. Keep those in git and in 
 
 Both need Docker running and the stack's postgres container up (`make up`, or `docker compose -f infra/docker-compose.yml up -d --wait postgres`). The tools run inside the container, so the Postgres version always matches (16). Override the user or database with `ARCHMIND_PG_USER` and `ARCHMIND_PG_DB` if you changed them.
 
-The backup holds e-mail addresses, password hashes and customer project data. Treat the files as secrets: the script creates them readable by the owner only. Copy them off the machine, encrypted.
+The backup holds e-mail addresses, password hashes, customer project data, free-text pilot feedback comments and the stored first responses of idempotent requests (which can contain project names and brief details). Treat the files as secrets: the script creates them readable by the owner only. Copy them off the machine, encrypted.
 
 ## Take a backup
 
@@ -69,12 +71,12 @@ This destroys the current data in the database. Be sure first, and keep the fail
 5. Start the application:
    `docker compose -f infra/docker-compose.yml up -d --wait`
    The api applies any newer Alembic migrations on start, so restoring an older backup into newer code is safe. Restoring a backup from a newer schema into older code is not: run the code version that matches.
-6. Check: `curl -i localhost:8000/api/v1/health` returns 200 (`make smoke` does this and checks the web page). A slow start can make `up --wait` report failure while the stack is fine, so check the health URL yourself.
+6. Check: `curl -i localhost:8000/api/v1/ready` returns 200. This runs a database query, so it shows the restored database is in use. `make smoke` checks the liveness URL (`/api/v1/health`, no database query) and the web page. A slow start can make `up --wait` report failure while the stack is fine, so check the URL yourself.
 7. Log in as an admin and open a project you know. Sessions in the backup are restored, so users may stay logged in; sessions expire after 12 hours.
 
 ## Integrity checks
 
-Done by `restore.sh` automatically: SHA-256 of the file, `pg_restore` without errors, same Alembic revision, same row count for every table in `public`. Row counts do not prove every value is right. For extra assurance, after a restore run `make test` against a Postgres, or compare a few known records by eye.
+Done by `restore.sh` automatically: SHA-256 of the file, `pg_restore` without errors, same Alembic revision, same row count for every table in `public`. Row counts do not prove every value is right. A restored backup also brings back data deleted since it was taken, including projects removed on request or by the retention command (see [data-export.md](data-export.md)); delete them again after a restore if that matters. For extra assurance, after a restore run `make test` against a Postgres, or compare a few known records by eye.
 
 ## Recovery assumptions
 

@@ -39,7 +39,7 @@ export default function FeedbackButton({ projectId, optionId }: { projectId: str
         {sent ? "Thanks for the feedback" : "Give feedback"}
       </button>
       {open && (
-        <form onSubmit={send} className="card absolute right-0 z-10 mt-2 w-96 space-y-3 shadow-lg" data-testid="feedback-form">
+        <form onSubmit={send} className="card absolute right-0 z-10 mt-2 w-96 max-w-[calc(100vw-2rem)] space-y-3 shadow-lg" data-testid="feedback-form">
           <div>
             <label className="label" htmlFor="fb-area">
               About

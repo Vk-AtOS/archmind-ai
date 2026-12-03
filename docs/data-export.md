@@ -58,13 +58,14 @@ printing, not that a PDF was saved.
 - Stored files: the API currently stores no files (drawings and models are generated on request), so
   there are none to remove today. `archmind.retention.delete_stored_files` is the one place to add
   object-storage removal when uploads exist.
+- Stored `Idempotency-Key` responses (table `idempotency_keys`) are removed with the project, in the same transaction, through the API and the retention command alike. Each holds the first response of a project-create or brief-create request, which can include the project name, location and brief, and carries the id of its project. The audit event counts them as `idempotency_keys` (a number only). Rows made before this was fixed were linked to their project by the migration where the stored response allowed it; the rest were deleted. Keys also expire on their own after 24 hours (see operations.md, Idempotent writes). Rows already in a backup are not removed.
 - Not covered: database backups and logs outside the application. Backups age out under the
   operator's backup policy; this must be set and stated by whoever runs the service.
 
 ### Retention setting and CLI
 
 `ARCHMIND_RETENTION_DAYS` (default `0`, meaning keep everything). A project whose newest activity
-(creation, brief or rating) is older than this many days is due for removal.
+(project creation, a brief, a rating, an actual cost or an interior save) is older than this many days is due for removal. Pilot feedback and usage events do not count as activity.
 
 ```
 python -m archmind.cli retention            # dry run: lists what would be removed

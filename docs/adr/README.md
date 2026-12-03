@@ -23,11 +23,14 @@ Status is the status in Confluence. "In this repo" says whether the code matches
 | 003 | Workflow engine boundary | Accepted (Confluence) | Not built. There is no job table and no Celery worker. |
 | 004 / 004a | 3D viewer | Accepted (Confluence) | Built as 004a: Three.js, display only. |
 | 005 | UI and wireframes | Accepted (Confluence) | Light theme only. |
-| 006 | LLM provider | Accepted (Confluence), mirrored: [006](006-llm-provider.md) | Only the setting exists (`ARCHMIND_LLM_PROVIDER`, default `mock`). No model is called. |
-| 007 | Hosting | Accepted (Confluence) | Compose has web, api, postgres, redis. No worker, no MinIO, no `make demo`. |
+| 006 | LLM provider | Accepted (Confluence), mirrored: [006](006-llm-provider.md) | Only a reserved setting exists (`ARCHMIND_LLM_PROVIDER`, default `mock`); nothing reads it. No model is called. |
+| 007 | Hosting | Accepted (Confluence) | Compose has web, api and postgres only. No redis, no worker, no MinIO. There is no hosted deployment. `make demo-seed` and `make demo-reset` create and restore a sample organisation. |
 | 008 to 014 | Numbers, hardware, licences, toolchain, visibility, fixtures, detail library | Accepted (Confluence) | See the Confluence page. ADR-012 says the repo is private; it is public now. |
 | 015 | Revit connector | Accepted (Confluence), mirrored: [015](015-revit-connector-gated.md) | Not built. |
 | 016 to 018 | Detail representation, PDF-only projects, PDF extraction scope | Accepted (Confluence) | Not built. ADR-017 mirrored: [017](017-pdf-only-projects.md). |
+| 019 | First customer workflow (ARCH-13): [019](019-first-customer-workflow.md) | Accepted | Built: plot and brief in; layout options, rule checks and an indicative estimate out. |
+| 020 | First asset archetype (ARCH-16): [020](020-first-asset-archetype.md) | Accepted; Bengaluru is a provisional default | Built: small independent house, ground or ground plus one, 1 to 3 bedrooms. |
+| 021 | First input format (ARCH-17): [021](021-first-input-format.md) | Accepted | Built: typed brief from a form; ArchMind generates its own IFC. Imports are not built. |
 
 ## Topics with no ADR yet
 
@@ -37,3 +40,5 @@ These were asked for in ARCH-25 and have no written decision in Confluence or he
 - Which authority's rules are the source for compliance checks. Rules in the code are provisional until an architect checks them.
 - Where deterministic code ends and a language model may suggest. ADR-006 covers the provider only.
 - Demo boundaries: what is fixture-backed or sample data. Sample rates in the code are placeholders.
+
+Related: [limitations](../limitations.md), [release checklist](../release-checklist.md).
