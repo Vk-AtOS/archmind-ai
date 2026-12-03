@@ -2,6 +2,7 @@
 event counts, is admin only and always limited to the caller's own organisation."""
 
 import uuid
+from datetime import UTC
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -113,7 +114,8 @@ def _out(f: PilotFeedback, user: str) -> FeedbackOut:
         estimate_close=f.estimate_close,
         comment=f.comment,
         app_version=f.app_version,
-        at=f.at.isoformat(),
+        # stored as naive UTC; without an explicit offset browsers and spreadsheets read it as local time
+        at=(f.at if f.at.tzinfo else f.at.replace(tzinfo=UTC)).isoformat(),
     )
 
 

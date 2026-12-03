@@ -20,6 +20,7 @@ from archmind.design.estimate import RateTable, estimate
 from archmind.design.layout import LayoutOption
 from archmind.design.quantities import compute
 from archmind.design.rules import load_pack
+from archmind.design.summary import check_summary, pack_status
 from archmind.models import Brief, DesignOption, Project
 from archmind.rates import project_rates
 
@@ -45,6 +46,12 @@ def sha256(data: bytes | str) -> str:
 def _option(o: DesignOption, brief: DesignBrief, rates: RateTable) -> dict[str, Any]:
     layout = LayoutOption.model_validate(o.layout)
     q = compute(layout)
+    checks = run_checks(layout, brief, load_pack(brief.rule_pack))
+    summary = check_summary(
+        load_pack(brief.rule_pack),
+        sum(c.result == "fail" for c in checks),
+        sum(c.result == "unknown" for c in checks),
+    )
     return {
         "id": str(o.id),
         "label": o.label,
@@ -52,7 +59,9 @@ def _option(o: DesignOption, brief: DesignBrief, rates: RateTable) -> dict[str, 
         "generator_version": o.generator_version,
         "layout": layout.model_dump(mode="json"),
         # pass / fail / unknown exactly as the check engine returned them; unknown is never turned into pass
-        "checks": [c.model_dump(mode="json") for c in run_checks(layout, brief, load_pack(brief.rule_pack))],
+        "checks": [c.model_dump(mode="json") for c in checks],
+        # headline for the checks: neutral wording while the pack is provisional (ARCH-193)
+        "summary": {"tone": summary.tone, "text": summary.text},
         "quantities": q.model_dump(mode="json"),
         "estimate": estimate(q, rates).model_dump(mode="json"),
     }
@@ -83,6 +92,7 @@ def build_content(db: Session, pr: Project) -> dict[str, Any]:
             "version": pack.version,
             "jurisdiction": pack.jurisdiction,
             "units": pack.units,
+            "status": pack_status(pack),
             "status_note": pack.status_note,
         },
         "rate_table": {

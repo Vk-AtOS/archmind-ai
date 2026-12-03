@@ -216,6 +216,8 @@ class IdempotencyKey(Base):
     response: Mapped[dict[str, Any]] = mapped_column(JSON)
     status_code: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # The project the stored response belongs to (ARCH-195), so deleting the project removes it.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.id"), index=True)
 
 
 class OptionInterior(Base):

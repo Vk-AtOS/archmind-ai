@@ -17,6 +17,7 @@ from archmind.models import (
     ActualCost,
     Brief,
     DesignOption,
+    IdempotencyKey,
     LayoutRating,
     OptionInterior,
     PilotFeedback,
@@ -38,6 +39,7 @@ class Footprint:
     files: int = 0
     feedback: int = 0  # pilot feedback about the project or one of its options (ARCH-109)
     usage_events: int = 0
+    idempotency_keys: int = 0  # stored responses of Idempotency-Key requests (ARCH-195)
 
     def as_meta(self) -> dict[str, int]:
         return {
@@ -49,6 +51,7 @@ class Footprint:
             "files": self.files,
             "feedback": self.feedback,
             "usage_events": self.usage_events,
+            "idempotency_keys": self.idempotency_keys,
         }
 
 
@@ -86,6 +89,10 @@ def footprint(db: Session, project_id: uuid.UUID) -> Footprint:
             select(func.count()).select_from(UsageEvent).where(UsageEvent.project_id == project_id)
         )
         or 0,
+        idempotency_keys=db.scalar(
+            select(func.count()).select_from(IdempotencyKey).where(IdempotencyKey.project_id == project_id)
+        )
+        or 0,
     )
 
 
@@ -104,15 +111,18 @@ def delete_project(
     db: Session, pr: Project, actor_id: uuid.UUID | None, reason: str = "admin_request"
 ) -> Footprint:
     """Remove the project, its briefs, options and everything hanging off them (including pilot feedback and
-    usage events), and any stored files.
+    usage events and stored idempotent responses), and any stored files.
     One transaction with the audit event; the caller commits.
-    The audit event counts the removed pilot feedback and usage events, nothing else about them."""
+    The audit event counts the removed pilot feedback, usage events and idempotency keys,
+    nothing else about them."""
     fp = footprint(db, pr.id)
     opts = _option_ids(db, pr.id)
     # Pilot rows reference the project and its options by foreign key (ARCH-109): remove them first, in
     # this transaction, so the project and option deletes below cannot fail on them.
     db.execute(delete(PilotFeedback).where(_feedback_of(pr.id, opts)))
     db.execute(delete(UsageEvent).where(UsageEvent.project_id == pr.id))
+    # Stored Idempotency-Key responses hold the project's name, location and brief (ARCH-195).
+    db.execute(delete(IdempotencyKey).where(IdempotencyKey.project_id == pr.id))
     if opts:
         for model in (OptionInterior, LayoutRating, ActualCost):
             db.execute(delete(model).where(model.option_id.in_(opts)))
