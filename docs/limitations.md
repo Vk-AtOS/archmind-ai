@@ -89,3 +89,14 @@ In short: ArchMind makes first-draft, concept-level house layouts with basic rul
 | Climate is Bengaluru only, from gridded NASA POWER data, not an IMD station normal. | `NASA` source in `design/thermal/data.py`. |
 | The brief has no plot orientation. The front is assumed to face south unless the user picks a side, and the result says so. | `orientation.assumed`; `test_orientation_mapping_and_assumed_flag`. |
 | Window area is sized to a whole centimetre by the layout code, so tiny wall moves change window gain in steps. | `openings()` in `design/walls.py`. |
+
+## 8. Chat assistant (ARCH-201)
+
+| Limit | Evidence |
+|---|---|
+| The assistant only proposes. Nothing is saved until a person with edit rights presses Apply on a shown preview; the server, not the assistant, applies it through the edit engine. It has no apply tool. | `assistant/providers/claude.py` (`TOOLS`); `test_knowledge_injection_cannot_make_anything_happen`; `test_a_message_gets_an_answer_and_saves_no_design`. |
+| The built-in assistant understands a fixed list of phrasings (docs/assistant.md). Anything else gets that list. It asks which room when a name is ambiguous. | `assistant/providers/mock.py`; `test_assistant_mock.py`. |
+| With Claude, the wording of the answer is the model's. The server checks only that the reply does not claim compliance, approval or permission (a correction is appended if it does); it cannot check every sentence. The card beside the answer shows the engine's own numbers. Claude path is tested with a stubbed client only; it has not been run against the live API. | `CLAIM_NOTE` in `claude.py`; `test_claims_of_compliance_get_a_correction`. |
+| Answers about codes come only from the knowledge library, which holds unchecked summaries and covers little. A question it cannot match gets "I do not know". Built-in search is by words, with one fallback that reads "bedroom" as "room". | `knowledge/lookup.py`; `test_knowledge_with_no_match_says_it_does_not_know`. |
+| Room sizes in a proposal card are in metres whatever unit the page uses. Chat messages are not part of the project export or archive. | `assistant/tools.py`; `exports/`. |
+| The temperature difference of a small edit is the model's, at full float precision, shown with a unit that never rounds it to zero. A wall inside the house (not on the outside) gives exactly zero because the model sees only the outer envelope and volume; the proposal says so. The result is indicative and inherits every limit of section 7. | `display_kelvin` in `assistant/tools.py`; `test_one_millimetre_on_an_outside_wall_changes_the_temperature_with_the_models_sign`. |

@@ -17,6 +17,7 @@ from archmind.design.brief import DesignBrief
 from archmind.design.layout import generate
 from archmind.models import (
     ActualCost,
+    AssistantMessage,
     AuditEvent,
     AuthSession,
     Brief,
@@ -222,6 +223,7 @@ def reset(db: Session, org_id: uuid.UUID | None = None, password: str | None = N
     db.execute(delete(UsageEvent).where(UsageEvent.org_id == oid))
     db.execute(delete(IdempotencyKey).where(IdempotencyKey.org_id == oid))
     db.execute(delete(OptionInterior).where(OptionInterior.org_id == oid))
+    db.execute(delete(AssistantMessage).where(AssistantMessage.org_id == oid))  # chat sidebar (ARCH-201)
     db.execute(delete(LayoutRating).where(LayoutRating.org_id == oid, LayoutRating.option_id.in_(option_ids)))
     db.execute(delete(ActualCost).where(ActualCost.org_id == oid, ActualCost.option_id.in_(option_ids)))
     db.execute(delete(DesignOption).where(DesignOption.org_id == oid))

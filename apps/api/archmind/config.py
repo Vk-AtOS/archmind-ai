@@ -11,8 +11,14 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://archmind:archmind@localhost:55432/archmind"
     # Where users reach the app. Outside dev the session cookie is Secure, so this must be https.
     public_url: str = "http://localhost:3000"
-    # RESERVED, nothing reads it yet (ADR-006: deterministic mock by default; real providers opt in).
+    # Chat assistant (ARCH-201, ADR-006): "mock" is the built-in deterministic assistant, no network;
+    # "anthropic" calls Claude and reads its key ONLY from the ANTHROPIC_API_KEY environment variable
+    # at call time (never a setting, so it cannot appear in a settings dump).
     llm_provider: str = "mock"
+    llm_model: str = "claude-fable-5-2"
+    llm_timeout_s: float = Field(default=60.0, gt=0, le=600)
+    llm_max_tokens: int = Field(default=2000, ge=256, le=16000)
+    assistant_messages_per_minute: int = Field(default=20, ge=1)
     log_level: str = "INFO"
     # /metrics is disabled (404) until a token is set; scrapers send `Authorization: Bearer <token>`.
     metrics_token: str = ""

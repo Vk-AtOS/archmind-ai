@@ -8,7 +8,7 @@ from archmind.models import UsageEvent
 from archmind.security import Principal
 
 # Steps the server sees itself, and steps only the browser knows about (a download, a view).
-SERVER_KINDS = ("brief_created", "options_generated", "option_opened", "option_edited")
+SERVER_KINDS = ("brief_created", "options_generated", "option_opened", "option_edited", "assistant_asked")
 CLIENT_KINDS = ("checks_viewed", "estimate_exported", "report_exported")
 KINDS = SERVER_KINDS + CLIENT_KINDS
 
