@@ -1,0 +1,72 @@
+{
+  "allowed": [
+    "0BSD",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "PSF-2.0",
+    "Python-2.0",
+    "Unlicense",
+    "Zlib"
+  ],
+  "allowed_exceptions": [],
+  "allowed_names": [
+    "License :: OSI Approved :: Apache Software License"
+  ],
+  "exceptions": [
+    {
+      "component": "ifcopenshell",
+      "licence": "LGPL-3.0-or-later",
+      "status": "needs-human-decision",
+      "reason": "Weak copyleft. Used as an unmodified library for IFC export in the API. Counsel must confirm obligations for a hosted service and for any shipped binary.",
+      "expires": "2027-03-31"
+    },
+    {
+      "component": "psycopg",
+      "licence": "LGPL-3.0-only",
+      "status": "needs-human-decision",
+      "reason": "Weak copyleft. Unmodified database driver. Counsel must confirm obligations before any distributed build.",
+      "expires": "2027-03-31"
+    },
+    {
+      "component": "psycopg-binary",
+      "licence": "LGPL-3.0-only",
+      "status": "needs-human-decision",
+      "reason": "Same as psycopg; ships compiled libraries, so relinking obligations need explicit review.",
+      "expires": "2027-03-31"
+    },
+    {
+      "component": "isodate",
+      "licence": "License :: OSI Approved :: BSD License",
+      "status": "needs-human-decision",
+      "reason": "Package declares only a trove classifier, not an SPDX id. The bundled text reads as BSD-3-Clause; confirm and then record it as allowed.",
+      "expires": "2027-03-31"
+    },
+    {
+      "component": "sharp-libvips-*",
+      "licence": "LGPL-3.0-or-later",
+      "status": "needs-human-decision",
+      "reason": "Prebuilt libvips used by the Next.js image optimiser (optional platform package). Dynamically loaded, unmodified. Confirm obligations for the web container image.",
+      "expires": "2027-03-31"
+    },
+    {
+      "component": "sharp-wasm32",
+      "licence": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+      "status": "needs-human-decision",
+      "reason": "WebAssembly build of sharp with libvips; same LGPL question as sharp-libvips-*.",
+      "expires": "2027-03-31"
+    },
+    {
+      "component": "caniuse-lite",
+      "licence": "CC-BY-4.0",
+      "status": "needs-human-decision",
+      "reason": "Browser-support data set (not code), attribution required. Confirm it is acceptable and add the attribution to the release NOTICE.",
+      "expires": "2027-03-31"
+    }
+  ]
+}

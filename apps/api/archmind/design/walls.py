@@ -6,7 +6,7 @@ Centreline model: walls run along room/corridor/stair edges; rooms keep their ce
 import math
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, computed_field
 
 from archmind.design.geometry import EXT_THICKNESS, INT_THICKNESS
 from archmind.design.geometry import STOREY_HEIGHT as STOREY_HEIGHT
@@ -39,6 +39,7 @@ class Wall(BaseModel):
     def length(self) -> float:
         return abs(self.x2 - self.x1) + abs(self.y2 - self.y1)
 
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def thickness(self) -> float:
         return EXT_THICKNESS if self.external else INT_THICKNESS

@@ -81,7 +81,10 @@ def load_rates(table_id: str) -> RateTable:
     )
 
 
-SAMPLE_TABLE = "sample-inr-v0"
+SAMPLE_TABLE = "sample-inr-v1"
+# Still usable, so projects and recorded costs that use it keep the same prices (ARCH-174).
+OLDER_TABLES = ("sample-inr-v0",)
+BUILT_IN_TABLES = (SAMPLE_TABLE, *OLDER_TABLES)
 COLUMNS = ["item_id", "description", "unit", "rate"]
 
 
@@ -151,6 +154,10 @@ def estimate(q: Quantities, table: RateTable) -> Estimate:
                 rate=r.rate,
                 amount=round(line.qty * r.rate, 2),
             )
+        )
+    if any(r.item_id == "window_count" for r in table.rates):
+        warnings.append(
+            "windows are priced each, whatever their size, so this total may be too low; use newer rates"
         )
     if table.status != "verified":
         warnings.append(f"rates are {table.status}: {table.source}")
