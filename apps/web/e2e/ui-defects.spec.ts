@@ -60,3 +60,57 @@ for (const [path, what] of [
     await expect(page.getByText(/not found$/i).filter({ hasNotText: "It may" })).toHaveCount(1); // the heading only
   });
 }
+
+// Role gating: each role sees only the controls the API lets it use (CAN in security.py, mirrored in lib/roles.ts).
+const ROLES = {
+  viewer: { newProject: false, newBrief: false, rate: false, deleteAndZip: false, pilot: false },
+  contributor: { newProject: false, newBrief: true, rate: false, deleteAndZip: false, pilot: false },
+  project_manager: { newProject: true, newBrief: true, rate: true, deleteAndZip: false, pilot: false },
+  reviewer: { newProject: false, newBrief: false, rate: true, deleteAndZip: false, pilot: false },
+  admin: { newProject: true, newBrief: true, rate: true, deleteAndZip: true, pilot: true },
+} as const;
+
+test("each role sees only the controls it can use", async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  await signIn(page);
+  const optionUrl = await projectWithOptions(page, "roles");
+  const projectUrl = await page.evaluate(
+    (id) => fetch(`/api/v1/options/${id}`).then((r) => r.json()).then((o) => `/projects/${o.project_id}`),
+    optionUrl.split("/").pop(),
+  );
+  const pw = `pw-${Date.now()}-correct-horse`;
+  for (const [role, want] of Object.entries(ROLES)) {
+    let login = email!;
+    if (role !== "admin") {
+      login = `${role}-${Date.now()}@example.com`;
+      const made = await page.evaluate(
+        async ([e, r, p]) => (await fetch("/api/v1/users", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: e, name: r, role: r, temporary_password: p }) })).status,
+        [login, role, pw],
+      );
+      expect(made, role).toBe(201);
+    }
+    const ctx = await browser.newContext({ baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000" });
+    const p = await ctx.newPage();
+    await p.goto("/login");
+    await p.getByLabel("Email").fill(login);
+    await p.getByLabel("Password").fill(role === "admin" ? password! : pw);
+    await p.getByRole("button", { name: "Sign in" }).click();
+    await expect(p).toHaveURL(/\/projects$/);
+    await expect(p.getByRole("heading", { name: "Projects" })).toBeVisible();
+    await expect(p.getByRole("button", { name: "New project" }), `${role}: New project`).toHaveCount(want.newProject ? 1 : 0);
+    await expect(p.getByRole("link", { name: "Pilot feedback" }), `${role}: Pilot link`).toHaveCount(want.pilot ? 1 : 0);
+
+    await p.goto(projectUrl);
+    await expect(p.getByTestId("rule-note")).toBeVisible();
+    await expect(p.getByTestId("option-card").first()).toBeVisible();
+    await expect(p.getByRole("button", { name: "Generate options" }), `${role}: New brief`).toHaveCount(want.newBrief ? 1 : 0);
+    await expect(p.getByLabel("Cost rates"), `${role}: cost rates`).toHaveCount(want.newProject ? 1 : 0);
+    await expect(p.getByRole("button", { name: "Delete project…" }), `${role}: delete`).toHaveCount(want.deleteAndZip ? 1 : 0);
+    await expect(p.getByRole("link", { name: "Download all data (zip)" }), `${role}: zip`).toHaveCount(want.deleteAndZip ? 1 : 0);
+
+    await p.goto(optionUrl);
+    await expect(p.getByTestId("check-summary")).toBeVisible();
+    await expect(p.getByRole("button", { name: "Save rating" }), `${role}: rating`).toHaveCount(want.rate ? 1 : 0);
+    await ctx.close();
+  }
+});

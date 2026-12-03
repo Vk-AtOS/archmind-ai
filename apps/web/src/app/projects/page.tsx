@@ -5,12 +5,14 @@ import { useEffect, useState } from "react";
 
 import Shell from "@/components/Shell";
 import { api, errorText } from "@/lib/api";
+import { useCan } from "@/lib/roles";
 import type { Project, RulePack } from "@/lib/types";
 
 export default function Projects() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [packs, setPacks] = useState<RulePack[]>([]);
   const [error, setError] = useState("");
+  const mayCreate = useCan("create_project");
 
   const load = () => api<Project[]>("/projects").then(setProjects, (e) => setError(errorText(e)));
   useEffect(() => {
@@ -35,6 +37,7 @@ export default function Projects() {
   return (
     <Shell>
       <h1 className="mb-4 text-xl font-semibold">Projects</h1>
+      {mayCreate && (
       <form onSubmit={create} className="card mb-6 flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1">
           <label className="label" htmlFor="name">
@@ -62,6 +65,7 @@ export default function Projects() {
         </div>
         <button className="btn">New project</button>
       </form>
+      )}
       {error && (
         <p role="alert" className="mb-4 text-sm text-red-700">
           {error}

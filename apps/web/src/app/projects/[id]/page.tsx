@@ -12,7 +12,8 @@ import Shell from "@/components/Shell";
 import NotFound from "@/components/NotFound";
 import { api, errorText, isNotFound } from "@/lib/api";
 import { SUMMARY_STYLE } from "@/lib/summary";
-import { type BriefOut, type Me, money, type Project } from "@/lib/types";
+import { can, useMe } from "@/lib/roles";
+import { type BriefOut, money, type Project } from "@/lib/types";
 import { areaU, lenU, useUnit } from "@/lib/units";
 
 export default function ProjectPage() {
@@ -22,15 +23,12 @@ export default function ProjectPage() {
   const [error, setError] = useState("");
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [me, setMe] = useState<Me | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const router = useRouter();
   const unit = useUnit();
 
-  useEffect(() => {
-    api<Me>("/me").then(setMe, () => undefined);
-  }, []);
+  const role = useMe()?.role;
 
   // Deleting needs the project's name typed in (ARCH-94); the server checks it again.
   async function deleteProject() {
@@ -76,13 +74,13 @@ export default function ProjectPage() {
 
       <DemoGuide page="project" projectId={id} />
 
-      {project && <RatePicker project={project} onChange={setProject} />}
+      {project && can(role, "create_project") && <RatePicker project={project} onChange={setProject} />}
 
       <div className="mb-6 flex flex-wrap items-center gap-2" data-testid="project-data">
         <a className="btn-secondary" href={`/api/v1/projects/${id}/export.json`}>
           Export JSON
         </a>
-        {me?.role === "admin" && (
+        {can(role, "manage_users") && (
           <>
             <a className="btn-secondary" href={`/api/v1/projects/${id}/archive.zip`}>
               Download all data (zip)
@@ -112,13 +110,13 @@ export default function ProjectPage() {
         </p>
       )}
 
-      <BriefForm projectId={id} onCreated={(created) => setBriefs((b) => [created, ...(b ?? [])])} />
+      {can(role, "create_brief") && <BriefForm projectId={id} onCreated={(created) => setBriefs((b) => [created, ...(b ?? [])])} />}
 
       <h2 className="mb-3 font-medium">Briefs and options</h2>
       {briefs === null ? (
         <p className="text-sm text-stone-500">Loading…</p>
       ) : briefs.length === 0 ? (
-        <p className="text-sm text-stone-500">No briefs yet. Fill in the form above to generate design options.</p>
+        <p className="text-sm text-stone-500">No briefs yet.{can(role, "create_brief") && " Fill in the form above to generate design options."}</p>
       ) : (
         briefs.map((b) => (
           <section key={b.id} className="mb-6">
