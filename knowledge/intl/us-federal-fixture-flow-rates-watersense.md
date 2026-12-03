@@ -26,7 +26,7 @@ US federal rules cap the water use of new plumbing fixtures sold for homes. EPA'
 
 ## Limits and cautions
 - The mirror may lag the official eCFR.
-- Plumbing code clearances around fixtures are not covered. A figure for the IRC section number was not confirmed.
+- Plumbing code clearances around fixtures are not covered.
 - Other countries set different limits. For England, see Approved Document G.
 
 ## Sources
