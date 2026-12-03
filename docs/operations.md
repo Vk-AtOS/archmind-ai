@@ -28,7 +28,12 @@ The settings are validated at start. If the values are wrong the API exits with 
 | `ARCHMIND_METRICS_TOKEN` | empty | `/metrics` answers 404 until a token is set, then needs `Authorization: Bearer <token>`. |
 | `ARCHMIND_RETENTION_DAYS` | `0` | Days after a project's last activity before the retention command lists it. `0` keeps everything. See Data lifecycle. |
 | `ARCHMIND_DATABASE_URL` | `postgresql+psycopg://archmind:archmind@localhost:55432/archmind` | Database connection. Compose overrides the host to `postgres:5432`. Also used by Alembic. |
-| `ARCHMIND_LLM_PROVIDER` | `mock` | Reserved. Defined, not read by any code. No model is called. |
+| `ARCHMIND_LLM_PROVIDER` | `mock` | The chat assistant's provider (docs/assistant.md): `mock` is the built-in assistant, no model and no network; `anthropic` calls Claude. Any other value makes the assistant answer 503 (it never falls back to `mock` silently). |
+| `ARCHMIND_LLM_MODEL` | `claude-fable-5-2` | Model id used when the provider is `anthropic`. |
+| `ARCHMIND_LLM_TIMEOUT_S` | `60` | Seconds to wait for one Claude call. |
+| `ARCHMIND_LLM_MAX_TOKENS` | `2000` | `max_tokens` of each Claude call (256 to 16000). |
+| `ARCHMIND_ASSISTANT_MESSAGES_PER_MINUTE` | `20` | Chat messages one user may send per minute; more get HTTP 429. |
+| `ANTHROPIC_API_KEY` | unset | Not an `ARCHMIND_` setting: the Claude provider reads it from the API's environment at each call. With `ARCHMIND_LLM_PROVIDER=anthropic` and no key, the assistant answers 503 with a message naming the variable. It is never stored, logged or returned. Compose passes the root `.env` to the api container, so the key can be set there on a server (git-ignored file). |
 | `ARCHMIND_TEST_DATABASE_URL` | local compose Postgres, database `archmind_test` | Tests only. |
 | `ARCHMIND_ADMIN_PASSWORD` | unset | Read by `create-admin` instead of prompting. Do not leave it in shell history or files. |
 | `ARCHMIND_DEMO_PASSWORD` | unset | Read by `demo-seed` and `demo-reset` (at least 12 characters). If unset, a password is generated per demo user and printed once. Not a setting of the running API. |

@@ -24,7 +24,7 @@ export function useChatOpen(): [boolean, (v: boolean) => void] {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const saved = localStorage.getItem(OPEN_KEY);
-    setOpen(saved === null ? window.innerWidth >= 768 : saved === "1");
+    setOpen(saved === null ? window.innerWidth >= 1024 : saved === "1");
   }, []);
   return [
     open,
