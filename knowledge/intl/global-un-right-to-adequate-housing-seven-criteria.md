@@ -5,7 +5,7 @@ jurisdiction: global
 kind: guideline
 publisher: OHCHR and UN-Habitat
 source_title: The Right to Adequate Housing, Fact Sheet No. 21/Rev.1
-source_url: https://globalprotectioncluster.org/sites/default/files/2023-04/Factsheet_Right_to Adequate_Housing_2010_EN_2.pdf
+source_url: https://globalprotectioncluster.org/sites/default/files/2023-04/Factsheet_Right_to%20Adequate_Housing_2010_EN_2.pdf
 source_date: 2009-11-01
 retrieved: 2026-12-03
 licence: "May be quoted or reprinted with credit and a copy sent to OHCHR (p. ii); summarised, not copied"

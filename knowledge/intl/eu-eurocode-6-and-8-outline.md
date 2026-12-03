@@ -4,7 +4,7 @@ title: Eurocode 6 (masonry) and Eurocode 8 (earthquake), outline
 jurisdiction: EU
 kind: standard
 publisher: European Commission Joint Research Centre and CEN
-source_title: Eurocodes: Building the future, EN 1996 and EN 1998 pages and overview material
+source_title: "Eurocodes: Building the future, EN 1996 and EN 1998 pages and overview material"
 source_url: https://eurocodes.jrc.ec.europa.eu/
 source_date: unknown
 retrieved: 2026-12-03
