@@ -116,7 +116,7 @@ export default function OptionPage() {
         </div>
       </div>
 
-      <DemoGuide page="option" />
+      <DemoGuide page="option" projectId={opt.project_id} />
 
       {notice && (
         <p role="alert" className="mb-4 text-sm text-red-700">

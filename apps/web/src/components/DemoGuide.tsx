@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
 
-// Light guide for the seeded sample projects (ARCH-107). Shown only in the demo organisation;
-// dismissible, and it can be brought back from the link that replaces it.
+// Light guide for the seeded sample projects (ARCH-107). Shown only on those projects, not on projects
+// people made in the demo organisation (ARCH-196); dismissible, and it can be brought back from the link that replaces it.
 const STEPS = {
   project: [
     { id: "brief", title: "1. Brief", text: "Each sample project already has a brief: plot size, setbacks, floors and rooms. Change the form and generate again to see how the options change." },
@@ -26,14 +26,14 @@ const LIMITS = [
 
 const KEY = "archmind.demoGuide.dismissed";
 
-export default function DemoGuide({ page }: { page: keyof typeof STEPS }) {
+export default function DemoGuide({ page, projectId }: { page: keyof typeof STEPS; projectId: string }) {
   const [demo, setDemo] = useState(false);
   const [hidden, setHidden] = useState(true);
 
   useEffect(() => {
     setHidden(localStorage.getItem(KEY) === "1");
-    api<{ demo: boolean }>("/demo").then((r) => setDemo(r.demo), () => undefined);
-  }, []);
+    api<{ sample: boolean }>(`/projects/${projectId}/sample`).then((r) => setDemo(r.sample), () => undefined);
+  }, [projectId]);
 
   if (!demo) return null;
   const set = (v: boolean) => {

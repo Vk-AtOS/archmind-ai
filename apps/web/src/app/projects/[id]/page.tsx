@@ -74,7 +74,7 @@ export default function ProjectPage() {
         {project?.rule_note}
       </p>
 
-      <DemoGuide page="project" />
+      <DemoGuide page="project" projectId={id} />
 
       {project && <RatePicker project={project} onChange={setProject} />}
 

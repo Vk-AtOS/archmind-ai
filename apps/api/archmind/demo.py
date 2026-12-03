@@ -112,6 +112,21 @@ def is_demo_org(db: Session, org_id: uuid.UUID) -> bool:
     return any(e.meta.get("marker") == DEMO_MARKER for e in events)
 
 
+def is_sample_project(db: Session, org_id: uuid.UUID, project_id: uuid.UUID) -> bool:
+    """A project the seed made. The app writes a `project.create` audit event for every project a person
+    creates and the seed writes none, so that event's absence is what marks a sample (no schema change)."""
+    if not is_demo_org(db, org_id):
+        return False
+    made_in_app = db.scalar(
+        select(AuditEvent.id).where(
+            AuditEvent.org_id == org_id,
+            AuditEvent.action == "project.create",
+            AuditEvent.target == str(project_id),
+        )
+    )
+    return made_in_app is None
+
+
 def find_demo_org(db: Session) -> Organization | None:
     orgs = db.scalars(select(Organization).where(Organization.name == DEMO_ORG_NAME))
     return next((o for o in orgs if is_demo_org(db, o.id)), None)
