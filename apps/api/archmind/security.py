@@ -13,6 +13,7 @@ from fastapi import Cookie, Depends, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from archmind import obs
 from archmind.config import settings
 from archmind.db import get_db, utcnow
 from archmind.models import AuditEvent, AuthSession, LoginAttempt, Membership, User
@@ -149,6 +150,7 @@ def current(
         "content-type", ""
     ):
         raise HTTPException(415, "JSON body required")
+    obs.bind(org_id=s.org_id, user_id=s.user_id)
     return Principal(user=user, org_id=s.org_id, role=m.role, session_id=s.id)
 
 
