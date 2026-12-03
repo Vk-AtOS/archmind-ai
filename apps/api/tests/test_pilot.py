@@ -102,7 +102,7 @@ def test_main_steps_are_counted(client: TestClient) -> None:
     a.get(f"/api/v1/options/{oid}")
     for kind in ("checks_viewed", "estimate_exported", "report_exported"):
         assert a.post("/api/v1/pilot/events", json={"kind": kind, "option_id": oid}).status_code == 204
-    assert all(v == 1 for v in counts(a).values())
+    assert all(v == 1 for k, v in counts(a).items() if k != "option_edited")  # no edits made here
     # only the fixed client steps are accepted, and nothing but a kind and an option is read
     assert a.post("/api/v1/pilot/events", json={"kind": "option_opened", "option_id": oid}).status_code == 422
     assert a.post("/api/v1/pilot/events", json={"kind": "brief_created", "option_id": oid}).status_code == 422

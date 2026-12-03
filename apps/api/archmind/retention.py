@@ -147,9 +147,16 @@ def last_activity(db: Session, pr: Project) -> datetime:
             (LayoutRating.at, LayoutRating.option_id),
             (ActualCost.at, ActualCost.option_id),
             (OptionInterior.updated_at, OptionInterior.option_id),
-            (DesignOption.created_at, DesignOption.id),  # an edit adds a revision (ARCH-200)
         ):
             stamps.append(db.scalar(select(func.max(col)).where(ids.in_(opts))))
+        # An edit adds a revision (ARCH-200). Generated options carry their brief's time already.
+        stamps.append(
+            db.scalar(
+                select(func.max(DesignOption.created_at)).where(
+                    DesignOption.id.in_(opts), DesignOption.parent_option_id.is_not(None)
+                )
+            )
+        )
     return max(s for s in stamps if s is not None)
 
 
