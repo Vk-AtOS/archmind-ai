@@ -33,6 +33,10 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.ruff.lint.per-file-ignores]
 # SVG markup lines are long f-strings; splitting them hurts readability.
 "archmind/design/drawings.py" = ["E501"]
+# Prompt text, tool schemas and phrasing regexes read better unwrapped.
+"archmind/assistant/providers/claude.py" = ["E501"]
+"archmind/assistant/providers/mock.py" = ["E501"]
+"archmind/assistant/lengths.py" = ["E501"]
 # One figure per line with its source note; wrapping the prose hides the table.
 "archmind/design/thermal/data.py" = ["E501"]
 

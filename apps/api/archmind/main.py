@@ -10,6 +10,7 @@ from archmind.config import settings
 from archmind.db import get_db
 from archmind.obs import RequestContextMiddleware, configure_logging, metrics, metrics_authorised
 from archmind.routers import (
+    assistant,
     auth,
     costs,
     demo,
@@ -41,6 +42,7 @@ app.include_router(exports.router)
 app.include_router(edits.router)
 app.include_router(knowledge.router)
 app.include_router(thermal.router)
+app.include_router(assistant.router)
 
 
 @app.get("/api/v1/health")
